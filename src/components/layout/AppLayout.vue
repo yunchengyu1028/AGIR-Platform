@@ -72,7 +72,7 @@ import { ref, computed, h } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { useProductStore } from '@/stores/product'
-import { NIcon } from 'naive-ui'
+import { NIcon, useMessage } from 'naive-ui'
 import {
   HomeOutline as HomeIcon,
   LeafOutline as LeafIcon,
@@ -89,6 +89,7 @@ const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
 const productStore = useProductStore()
+const message = useMessage()
 
 const collapsed = ref(false)
 
@@ -101,7 +102,7 @@ const renderIcon = (icon) => {
 const menuOptions = [
   {
     label: '首页',
-    key: '/',
+    key: '/home',
     icon: renderIcon(HomeIcon)
   },
   {
@@ -155,8 +156,14 @@ const currentPageTitle = computed(() => {
   return titleMap[route.path] || '农业防治平台'
 })
 
-// 购物车商品数量
-const cartItemCount = computed(() => productStore.cartItemCount)
+// 购物车商品数量 - 确保即使productStore未加载也能正常显示
+const cartItemCount = computed(() => {
+  try {
+    return productStore.cartItemCount || 0
+  } catch (e) {
+    return 0
+  }
+})
 
 // 处理菜单选择
 const handleMenuSelect = (key) => {
@@ -168,7 +175,9 @@ const handleUserMenuSelect = (key) => {
   if (key === 'logout') {
     userStore.logout()
   } else if (key === 'profile') {
-    router.push('/profile')
+    // 暂时禁用个人设置，因为还没有创建对应的页面
+    // router.push('/profile')
+    message.info('个人设置功能正在开发中')
   }
 }
 </script>

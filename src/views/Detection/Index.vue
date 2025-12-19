@@ -143,7 +143,7 @@ const handleUpload = async () => {
   }
 
   try {
-    result.value = await detectionStore.detectPest(imageFile.value)
+    result.value = await detectionStore.uploadImage(imageFile.value)
     message.success('识别完成')
   } catch (error) {
     message.error('识别失败，请重试')

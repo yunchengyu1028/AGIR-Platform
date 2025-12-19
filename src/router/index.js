@@ -6,21 +6,31 @@ import Home from '@/views/Home.vue'
 import Login from '@/views/auth/Login.vue'
 import DetectionIndex from '@/views/Detection/Index.vue'
 import ProductList from '@/views/shop/ProductList.vue'
+import ProductDetail from '@/views/shop/ProductDetail.vue'
+import Cart from '@/views/shop/Cart.vue'
 import ExpertList from '@/views/expert/List.vue'
 import PlantingPlan from '@/views/PlantingPlan.vue'
 
 const routes = [
   {
     path: '/',
-    name: 'Home',
-    component: Home,
-    meta: { title: '首页' }
+    redirect: (to) => {
+      // 根据token是否存在决定重定向到/home还是/login
+      const token = localStorage.getItem('token')
+      return token ? '/home' : '/login'
+    }
   },
   {
     path: '/login',
     name: 'Login',
     component: Login,
     meta: { title: '登录' }
+  },
+  {
+    path: '/home',
+    name: 'Home',
+    component: Home,
+    meta: { title: '首页', requiresAuth: true }
   },
   {
     path: '/detection',
@@ -35,6 +45,18 @@ const routes = [
     meta: { title: '农资商城', requiresAuth: true }
   },
   {
+    path: '/shop/product/:id',
+    name: 'ProductDetail',
+    component: ProductDetail,
+    meta: { title: '商品详情', requiresAuth: true }
+  },
+  {
+    path: '/cart',
+    name: 'Cart',
+    component: Cart,
+    meta: { title: '购物车', requiresAuth: true }
+  },
+  {
     path: '/expert',
     name: 'Expert',
     component: ExpertList,
@@ -45,6 +67,11 @@ const routes = [
     name: 'Planting',
     component: PlantingPlan,
     meta: { title: '种植计划', requiresAuth: true }
+  },
+  // 404路由
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/home' // 未匹配的路由重定向到首页
   }
 ]
 
@@ -55,15 +82,14 @@ const router = createRouter({
 
 // 路由守卫
 router.beforeEach((to, from, next) => {
-  const userStore = useUserStore()
-  
   // 设置页面标题
   if (to.meta.title) {
     document.title = `${to.meta.title} - 农业病虫害防治平台`
   }
   
   // 检查是否需要登录
-  if (to.meta.requiresAuth && !userStore.isLoggedIn) {
+  const token = localStorage.getItem('token')
+  if (to.meta.requiresAuth && !token) {
     next('/login')
   } else {
     next()

@@ -62,9 +62,9 @@
                 <p class="product-spec">规格：{{ product.specification }}</p>
                 
                 <div class="product-price">
-                  <span class="current-price">￥{{ product.price.toFixed(2) }}</span>
-                  <span v-if="product.originalPrice > product.price" class="original-price">
-                    ￥{{ product.originalPrice.toFixed(2) }}
+                  <span class="current-price">￥{{ (Number(product.price) || 0).toFixed(2) }}</span>
+                  <span v-if="(Number(product.originalPrice) || 0) > (Number(product.price) || 0)" class="original-price">
+                    ￥{{ (Number(product.originalPrice) || 0).toFixed(2) }}
                   </span>
                 </div>
                 
@@ -98,15 +98,15 @@
     </n-space>
 
     <!-- 购物车悬浮按钮 -->
-    <n-back-top :right="80" :bottom="80">
-      <n-badge :value="productStore.cartItemCount" :max="99">
-        <n-button circle size="large" type="primary" @click="showCart = true">
-          <template #icon>
-            <n-icon><component :is="CartIcon" /></n-icon>
-          </template>
-        </n-button>
-      </n-badge>
-    </n-back-top>
+      <n-back-top :right="80" :bottom="80">
+        <n-badge :value="productStore.cartItemCount" :max="99">
+          <n-button circle size="large" type="primary" @click="showCart = true">
+            <template #icon>
+              <n-icon><CartIcon /></n-icon>
+            </template>
+          </n-button>
+        </n-badge>
+      </n-back-top>
 
     <!-- 购物车抽屉 -->
     <n-drawer v-model:show="showCart" width="400" placement="right">
@@ -174,7 +174,7 @@ onMounted(() => {
 
 const loadProducts = async () => {
   try {
-    await productStore.getProducts(selectedCategory.value)
+    await productStore.fetchProductList(selectedCategory.value)
   } catch (error) {
     message.error('加载商品失败')
   }
