@@ -1,8 +1,4 @@
 import axios from 'axios'
-import { useMessage } from 'naive-ui'
-import router from '@/router'
-
-const message = useMessage()
 
 const api = axios.create({
   baseURL: '/api',
@@ -31,10 +27,9 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('token')
-      router.push('/login')
-      message.error('登录已过期，请重新登录')
+      window.location.href = '/login'
     } else if (error.response?.status === 500) {
-      message.error('服务器内部错误')
+      console.error('服务器内部错误')
     }
     return Promise.reject(error)
   },

@@ -1,11 +1,38 @@
-<script setup lang="ts"></script>
-
 <template>
-  <h1>You did it!</h1>
-  <p>
-    Visit <a href="https://vuejs.org/" target="_blank" rel="noopener">vuejs.org</a> to read the
-    documentation
-  </p>
+  <n-config-provider :theme="theme">
+    <n-message-provider>
+      <n-notification-provider>
+        <n-dialog-provider>
+          <n-loading-bar-provider>
+            <div id="app">
+              <AppLayout />
+            </div>
+            <n-global-style />
+          </n-loading-bar-provider>
+        </n-dialog-provider>
+      </n-notification-provider>
+    </n-message-provider>
+  </n-config-provider>
 </template>
 
-<style scoped></style>
+<script setup>
+import { ref, onMounted } from 'vue'
+import { useUserStore } from '@/stores/user'
+import AppLayout from '@/components/layout/AppLayout.vue'
+
+const theme = ref(null) // 可以设置为 darkTheme 来启用暗色主题
+const userStore = useUserStore()
+
+onMounted(() => {
+  // 检查用户登录状态
+  if (userStore.token) {
+    // 可以在这里验证token有效性
+  }
+})
+</script>
+
+<style>
+#app {
+  min-height: 100vh;
+}
+</style>

@@ -1,48 +1,125 @@
-# agri-platform-frontend
+# 农业病虫害防治平台 - 前端
 
-This template should help get you started developing with Vue 3 in Vite.
+基于 Vue 3 + Naive UI 的农业病虫害防治平台前端项目，使用纯 JavaScript 开发。
 
-## Recommended IDE Setup
+## 项目特性
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+- 🌾 **病虫害识别**: AI智能识别病虫害，提供专业防治方案
+- 🛒 **农资商城**: 在线选购农药化肥，线下提货
+- 👨‍🌾 **专家服务**: 预约农业专家，获取专业指导
+- 📱 **响应式设计**: 支持PC和移动端访问
+- 🎨 **现代UI**: 使用 Naive UI 组件库，界面美观易用
 
-## Recommended Browser Setup
+## 技术栈
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd) 
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+- **框架**: Vue 3 (Composition API)
+- **UI库**: Naive UI
+- **状态管理**: Pinia
+- **路由**: Vue Router 4
+- **HTTP客户端**: Axios
+- **图标**: @vicons/ionicons5
+- **构建工具**: Vite
+- **语言**: JavaScript (ES6+)
 
-## Type Support for `.vue` Imports in TS
+## 项目结构
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
+```
+src/
+├── api/                    # API接口
+├── assets/                 # 静态资源
+│   └── styles/            # 样式文件
+├── components/            # 组件
+│   └── layout/           # 布局组件
+├── router/               # 路由配置
+├── stores/               # Pinia状态管理
+├── views/                # 页面组件
+│   ├── auth/            # 认证页面
+│   ├── Detection/       # 病虫害识别
+│   ├── expert/          # 专家服务
+│   └── shop/            # 农资商城
+├── App.vue              # 根组件
+└── main.js              # 入口文件
+```
 
-## Customize configuration
+## 快速开始
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+### 安装依赖
 
-## Project Setup
-
-```sh
+```bash
 npm install
 ```
 
-### Compile and Hot-Reload for Development
+### 启动开发服务器
 
-```sh
+```bash
 npm run dev
 ```
 
-### Type-Check, Compile and Minify for Production
+项目将在 http://localhost:3000 启动
 
-```sh
+### 构建生产版本
+
+```bash
 npm run build
 ```
 
-### Lint with [ESLint](https://eslint.org/)
+## 功能模块
 
-```sh
-npm run lint
-```
+### 1. 用户认证
+- 登录/注册
+- 演示账号：admin / 123456
+
+### 2. 病虫害识别
+- 图片上传识别
+- AI智能分析
+- 防治方案展示
+- 推荐农资
+
+### 3. 农资商城
+- 商品分类浏览
+- 购物车管理
+- 在线下单
+
+### 4. 专家服务
+- 专家列表展示
+- 在线预约
+- 服务评价
+
+## 数据模拟
+
+项目使用模拟数据进行开发，包括：
+
+- 病虫害识别结果
+- 商品信息
+- 专家信息
+- 用户数据
+
+所有数据都在对应的 store 文件中定义。
+
+## 开发说明
+
+### 添加新页面
+
+1. 在 `src/views/` 下创建页面组件
+2. 在 `src/router/index.js` 中添加路由
+3. 在布局组件中添加菜单项
+
+### 添加新功能
+
+1. 在 `src/stores/` 中创建对应的状态管理
+2. 在 `src/api/` 中添加API接口（如需要）
+3. 创建相关组件
+
+### 样式规范
+
+- 使用 Naive UI 的主题系统
+- 响应式设计，支持移动端
+- 统一的颜色和间距规范
+
+## 部署
+
+项目构建后生成的 `dist` 目录可以部署到任何静态文件服务器。
+
+## 许可证
+
+MIT License
