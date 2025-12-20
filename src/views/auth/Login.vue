@@ -25,11 +25,7 @@
             </n-button>
           </n-form>
           
-          <div class="demo-info">
-            <n-alert type="info" title="演示账号">
-              用户名：admin，密码：123456
-            </n-alert>
-          </div>
+
         </n-tab-pane>
         <n-tab-pane name="register" tab="注册">
           <n-form ref="registerFormRef" :model="registerModel" :rules="registerRules">

@@ -25,7 +25,9 @@ export const useUserStore = defineStore('user', () => {
         role: res.data.role
       }
       token.value = res.data.token
+      // 保存角色和token到localStorage，用于路由守卫
       localStorage.setItem('token', token.value)
+      localStorage.setItem('role', res.data.role)
       return true
     } catch (err) {
       error.value = err.message || '登录失败'
@@ -95,7 +97,9 @@ export const useUserStore = defineStore('user', () => {
     } finally {
       user.value = null
       token.value = ''
+      // 清除localStorage中的token和role信息
       localStorage.removeItem('token')
+      localStorage.removeItem('role')
       window.location.href = '/login'
     }
   }
