@@ -11,20 +11,20 @@ export const authApi = {
   logout: () => api.post('/auth/logout'),
 
   // 刷新token
-  refresh: (data) => api.post('/auth/refresh', data),
+  refresh: (refreshToken) => api.post('/auth/refresh', null, { params: { refreshToken } }),
 
   // 提交认证
-  certify: (data) => api.post('/auth/certify', data),
+  certify: (userId, authMaterials) => api.post('/auth/certify', null, { params: { userId, authMaterials } }),
 
   // 获取用户信息
-  getProfile: () => api.get('/user/profile'),
+  getProfile: (userId) => api.get('/user/profile', { params: { userId } }),
 
   // 更新用户信息
-  updateProfile: (data) => api.put('/user/profile', data),
+  updateProfile: (userId, data) => api.put('/user/profile', data, { params: { userId } }),
 
   // 专家申请
-  applyExpert: (data) => api.post('/expert/apply', data),
+  applyExpert: (userId, authMaterials) => api.post('/user/expert/apply', null, { params: { userId, authMaterials } }),
 
   // 更新专家信息
-  updateExpert: (data) => api.put('/expert/update', data),
+  updateExpert: (userId, data) => api.put('/user/expert/update', data, { params: { userId } }),
 }

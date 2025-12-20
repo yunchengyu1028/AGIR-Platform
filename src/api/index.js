@@ -285,7 +285,7 @@ const mockData = {
 }
 
 // 是否使用模拟数据
-const USE_MOCK = import.meta.env.DEV // 只在开发环境使用模拟数据
+const USE_MOCK = false // 默认不使用模拟数据，直接调用真实API
 
 const api = axios.create({
   baseURL: '/api',
@@ -314,7 +314,20 @@ api.interceptors.response.use(
       return response
     }
     // 否则返回response.data
-    return response.data
+    const result = response.data
+    // 检查是否是标准的Result格式
+    if (result.code !== undefined) {
+      // 如果不是200，抛出错误，让catch处理
+      if (result.code !== 200) {
+        const error = new Error(result.message || '请求失败')
+        error.response = { data: result, status: result.code }
+        return Promise.reject(error)
+      }
+      // 如果是200，直接返回result
+      return result
+    }
+    // 兼容其他格式
+    return result
   },
   (error) => {
     if (error.response?.status === 401) {
@@ -323,7 +336,13 @@ api.interceptors.response.use(
     } else if (error.response?.status === 500) {
       console.error('服务器内部错误')
     }
-    return Promise.reject(error)
+    // 格式化错误信息
+    const errorMessage = error.response?.data?.message || error.message || '请求失败'
+    const errorCode = error.response?.data?.code || error.response?.status || 500
+    const formattedError = new Error(errorMessage)
+    formattedError.code = errorCode
+    formattedError.response = error.response
+    return Promise.reject(formattedError)
   },
 )
 

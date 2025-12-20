@@ -2,7 +2,7 @@ import api from './index'
 
 export const productApi = {
   // 商品列表
-  getProductList: (params) => api.get('/products', { params }),
+  getProductList: () => api.get('/products'),
 
   // 商品详情
   getProductDetail: (id) => api.get(`/products/${id}`),
@@ -11,10 +11,10 @@ export const productApi = {
   getCategories: () => api.get('/products/categories'),
 
   // 提货点列表
-  getPickupPoints: (params) => api.get('/pickup-points', { params }),
+  getPickupPoints: () => api.get('/products/pickup-points'),
 
   // 订单列表
-  getOrderList: (params) => api.get('/orders', { params }),
+  getOrderList: (userId) => api.get('/orders', { params: { userId } }),
 
   // 订单详情
   getOrderDetail: (orderNo) => api.get(`/orders/${orderNo}`),

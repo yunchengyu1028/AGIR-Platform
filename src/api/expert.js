@@ -2,7 +2,7 @@ import api from './index'
 
 export const expertApi = {
   // 专家列表
-  getExpertList: (params) => api.get('/expert/list', { params }),
+  getExpertList: () => api.get('/expert/list'),
 
   // 专家详情
   getExpertDetail: (id) => api.get(`/expert/${id}`),
@@ -11,7 +11,7 @@ export const expertApi = {
   createAppointment: (data) => api.post('/appointments', data),
 
   // 预约列表
-  getAppointmentList: (params) => api.get('/appointments', { params }),
+  getAppointmentList: (userId, role) => api.get('/appointments', { params: { userId, role } }),
 
   // 预约详情
   getAppointmentDetail: (id) => api.get(`/appointments/${id}`),

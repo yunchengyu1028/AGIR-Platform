@@ -18,14 +18,17 @@ export const useUserStore = defineStore('user', () => {
     error.value = null
     try {
       const res = await authApi.login(loginForm)
-      // 从响应中提取数据，兼容不同的响应格式
-      const responseData = res.data || res
-      user.value = responseData.data?.user || responseData.user || null
-      token.value = responseData.data?.token || responseData.token || ''
+      // 后端返回的是标准Result格式，直接使用res.data
+      user.value = {
+        id: res.data.userId,
+        username: loginForm.username,
+        role: res.data.role
+      }
+      token.value = res.data.token
       localStorage.setItem('token', token.value)
       return true
     } catch (err) {
-      error.value = err?.response?.data?.message || err?.data?.message || '登录失败'
+      error.value = err.message || '登录失败'
       return false
     } finally {
       loading.value = false
@@ -38,9 +41,9 @@ export const useUserStore = defineStore('user', () => {
     error.value = null
     try {
       const res = await authApi.register(registerForm)
-      return (res.code === 200 || res.success === true)
+      return true
     } catch (err) {
-      error.value = err?.response?.data?.message || err?.data?.message || '注册失败'
+      error.value = err.message || '注册失败'
       return false
     } finally {
       loading.value = false
@@ -49,16 +52,16 @@ export const useUserStore = defineStore('user', () => {
 
   // 获取用户信息
   const getProfile = async () => {
-    if (!token.value) return null
+    if (!token.value || !user.value?.id) return null
     
     loading.value = true
     error.value = null
     try {
-      const res = await authApi.getProfile()
-      user.value = res.data || res || null
+      const res = await authApi.getProfile(user.value.id)
+      user.value = res.data
       return user.value
     } catch (err) {
-      error.value = err?.response?.data?.message || err?.data?.message || '获取用户信息失败'
+      error.value = err.message || '获取用户信息失败'
       return null
     } finally {
       loading.value = false
@@ -67,14 +70,16 @@ export const useUserStore = defineStore('user', () => {
 
   // 更新用户信息
   const updateProfile = async (profileData) => {
+    if (!user.value?.id) return false
+    
     loading.value = true
     error.value = null
     try {
-      const res = await authApi.updateProfile(profileData)
-      user.value = res.data || res || null
+      const res = await authApi.updateProfile(user.value.id, profileData)
+      user.value = res.data
       return true
     } catch (err) {
-      error.value = err?.response?.data?.message || err?.data?.message || '更新用户信息失败'
+      error.value = err.message || '更新用户信息失败'
       return false
     } finally {
       loading.value = false
