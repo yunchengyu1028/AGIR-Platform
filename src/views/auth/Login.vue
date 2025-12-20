@@ -140,11 +140,15 @@ const handleLogin = async () => {
 
   loading.value = true
   try {
-    await userStore.login(model)
-    message.success('登录成功')
-    router.push('/home') // 登录后跳转到首页
+    const success = await userStore.login(model)
+    if (success) {
+      message.success('登录成功')
+      router.push('/home') // 登录后跳转到首页
+    } else {
+      message.error(userStore.error || '登录失败')
+    }
   } catch (error) {
-    message.error('登录失败')
+    message.error(userStore.error || '登录失败')
   } finally {
     loading.value = false
   }
@@ -196,8 +200,6 @@ const handleRegister = async () => {
   align-items: center;
   height: 100vh;
   background: #f0f2f5;
-  background-image: url('https://images.unsplash.com/photo-1625246333195-58197bd47d72?ixlib=rb-1.2.1&auto=format&fit=crop&w=1920&q=80');
-  background-size: cover;
 }
 
 .login-card {
