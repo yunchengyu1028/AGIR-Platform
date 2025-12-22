@@ -39,14 +39,6 @@
           </div>
           <div class="header-right">
             <n-space>
-              <n-badge :value="cartItemCount" :max="99" show-zero>
-                <n-button quaternary circle @click="$router.push('/cart')">
-                  <template #icon>
-                    <n-icon><CartIcon /></n-icon>
-                  </template>
-                </n-button>
-              </n-badge>
-              
               <n-dropdown :options="userMenuOptions" @select="handleUserMenuSelect">
                 <n-button quaternary circle>
                   <template #icon>
@@ -71,7 +63,6 @@
 import { ref, computed, h } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useUserStore } from '@/stores/user'
-import { useProductStore } from '@/stores/product'
 import { NIcon, useMessage } from 'naive-ui'
 import {
   HomeOutline as HomeIcon,
@@ -82,13 +73,16 @@ import {
   PersonOutline as PersonIcon,
   CalendarOutline as CalendarIcon,
   LogOutOutline as LogoutIcon,
-  SettingsOutline as SettingsIcon
+  SettingsOutline as SettingsIcon,
+  PersonCircleOutline as UsersIcon,
+  FileTrayOutline as FileTrayIcon,
+  ListOutline as ListIcon,
+  BriefcaseOutline as BriefcaseIcon
 } from '@vicons/ionicons5'
 
 const router = useRouter()
 const route = useRoute()
 const userStore = useUserStore()
-const productStore = useProductStore()
 const message = useMessage()
 
 const collapsed = ref(false)
@@ -98,34 +92,79 @@ const renderIcon = (icon) => {
   return () => h(NIcon, null, { default: () => h(icon) })
 }
 
-// 菜单选项
-const menuOptions = [
-  {
-    label: '首页',
-    key: '/home',
-    icon: renderIcon(HomeIcon)
-  },
-  {
-    label: '病虫害识别',
-    key: '/detection',
-    icon: renderIcon(BugIcon)
-  },
-  {
-    label: '农资商城',
-    key: '/shop',
-    icon: renderIcon(CartIcon)
-  },
-  {
-    label: '专家服务',
-    key: '/expert',
-    icon: renderIcon(PeopleIcon)
-  },
-  {
-    label: '种植计划',
-    key: '/planting',
-    icon: renderIcon(CalendarIcon)
+// 根据角色获取菜单选项
+const menuOptions = computed(() => {
+  // 从localStorage获取角色信息，如果没有则默认使用农户角色
+  const role = localStorage.getItem('role') || 'FARMER'
+  
+  switch (role) {
+    case 'ADMIN':
+      return [
+        {
+          label: '管理员首页',
+          key: '/admin/dashboard',
+          icon: renderIcon(HomeIcon)
+        },
+        {
+          label: '用户管理',
+          key: '/admin/users',
+          icon: renderIcon(UsersIcon)
+        },
+        {
+          label: '商品管理',
+          key: '/admin/products',
+          icon: renderIcon(FileTrayIcon)
+        },
+        {
+          label: '检测管理',
+          key: '/admin/detections',
+          icon: renderIcon(BugIcon)
+        }
+      ]
+    case 'EXPERT':
+      return [
+        {
+          label: '专家首页',
+          key: '/expert/dashboard',
+          icon: renderIcon(HomeIcon)
+        },
+        {
+          label: '咨询管理',
+          key: '/expert/consultations',
+          icon: renderIcon(BriefcaseIcon)
+        }
+      ]
+    case 'FARMER':
+    default:
+      return [
+        {
+          label: '首页',
+          key: '/home',
+          icon: renderIcon(HomeIcon)
+        },
+        {
+          label: '病虫害识别',
+          key: '/detection',
+          icon: renderIcon(BugIcon)
+        },
+        {
+          label: '农资商城',
+          key: '/shop',
+          icon: renderIcon(CartIcon)
+        },
+        {
+          label: '专家服务',
+          key: '/expert',
+          icon: renderIcon(PeopleIcon)
+        },
+        {
+          label: '种植计划',
+          key: '/planting',
+          icon: renderIcon(CalendarIcon)
+        }
+      ]
   }
-]
+})
 
 // 用户菜单选项
 const userMenuOptions = [
@@ -148,22 +187,22 @@ const activeKey = computed(() => route.path)
 const currentPageTitle = computed(() => {
   const titleMap = {
     '/': '首页',
+    '/home': '首页',
     '/detection': '病虫害识别',
     '/shop': '农资商城',
     '/expert': '专家服务',
-    '/planting': '种植计划'
+    '/planting': '种植计划',
+    '/admin/dashboard': '管理员首页',
+    '/admin/users': '用户管理',
+    '/admin/products': '商品管理',
+    '/admin/detections': '检测管理',
+    '/expert/dashboard': '专家首页',
+    '/expert/consultations': '咨询管理'
   }
   return titleMap[route.path] || '农业防治平台'
 })
 
-// 购物车商品数量 - 确保即使productStore未加载也能正常显示
-const cartItemCount = computed(() => {
-  try {
-    return productStore.cartItemCount || 0
-  } catch (e) {
-    return 0
-  }
-})
+
 
 // 处理菜单选择
 const handleMenuSelect = (key) => {

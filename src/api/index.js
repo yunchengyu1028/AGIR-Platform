@@ -154,6 +154,73 @@ const mockData = {
     }
   },
   
+  // 模拟获取用户列表
+  getUsers: (params) => {
+    const { page = 1, pageSize = 10, keyword = '' } = params
+    let users = []
+    for (let i = 1; i <= 50; i++) {
+      const role = ['ADMIN', 'EXPERT', 'FARMER'][Math.floor(Math.random() * 3)]
+      users.push({
+        id: i,
+        username: `user${i}`,
+        nickname: `用户${i}`,
+        phone: `138001380${i.toString().padStart(2, '0')}`,
+        role: role,
+        status: Math.random() > 0.2 ? 1 : 0,
+        authStatus: Math.random() > 0.3 ? 2 : Math.random() > 0.5 ? 1 : 0,
+        createTime: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000).toISOString()
+      })
+    }
+    
+    // 搜索过滤
+    if (keyword) {
+      users = users.filter(user => 
+        user.username.includes(keyword) || 
+        user.nickname.includes(keyword) || 
+        user.phone.includes(keyword)
+      )
+    }
+    
+    // 分页
+    const start = (page - 1) * pageSize
+    const end = start + pageSize
+    const paginatedUsers = users.slice(start, end)
+    
+    return {
+      code: 200,
+      message: 'success',
+      data: paginatedUsers,
+      total: users.length
+    }
+  },
+  
+  // 模拟更新用户
+  updateUser: (id, data) => {
+    return {
+      code: 200,
+      message: '更新成功',
+      data: { id, ...data }
+    }
+  },
+  
+  // 模拟删除用户
+  deleteUser: (id) => {
+    return {
+      code: 200,
+      message: '删除成功',
+      data: { id }
+    }
+  },
+  
+  // 模拟添加用户
+  addUser: (data) => {
+    return {
+      code: 200,
+      message: '添加成功',
+      data: { id: Date.now(), ...data }
+    }
+  },
+  
   // 模拟获取种植计划列表
   getPlantingPlans: () => {
     return {
@@ -285,7 +352,7 @@ const mockData = {
 }
 
 // 是否使用模拟数据
-const USE_MOCK = false // 默认不使用模拟数据，直接调用真实API
+const USE_MOCK = false // 使用真实后端接口
 
 const api = axios.create({
   baseURL: '/api',
@@ -347,7 +414,7 @@ api.interceptors.response.use(
 )
 
 // 模拟请求处理
-const mockRequest = (url, method, data) => {
+const mockRequest = (url, method, data, config = {}) => {
   // 模拟请求延迟
   return new Promise((resolve) => {
     setTimeout(() => {
@@ -368,6 +435,16 @@ const mockRequest = (url, method, data) => {
         result = mockData.addToCart(data.productId, data.quantity)
       } else if (url.includes('/expert/list') && method === 'get') {
         result = mockData.getExpertList()
+    } else if (url.includes('/users') && method === 'get') {
+        result = mockData.getUsers(config?.params || {})
+    } else if (url.match(/\/users\/\d+/) && method === 'put') {
+        const id = url.match(/\d+/)[0]
+        result = mockData.updateUser(parseInt(id), data)
+    } else if (url.match(/\/users\/\d+/) && method === 'delete') {
+        const id = url.match(/\d+/)[0]
+        result = mockData.deleteUser(parseInt(id))
+    } else if (url.includes('/users') && method === 'post') {
+        result = mockData.addUser(data)
       } else if (url.includes('/planting/plans') && method === 'get') {
         result = mockData.getPlantingPlans()
       } else if (url.includes('/detection/upload') && method === 'post') {
@@ -402,12 +479,12 @@ const mockRequest = (url, method, data) => {
 if (USE_MOCK) {
   const originalRequest = api.request
   api.request = async (config) => {
-    return mockRequest(config.url, config.method, config.data)
+    return mockRequest(config.url, config.method, config.data, config)
   }
   
   // 重写常用方法
   api.get = async (url, config) => {
-    return mockRequest(url, 'get', config?.data || {})
+    return mockRequest(url, 'get', config?.data || {}, config)
   }
   
   api.post = async (url, data, config) => {
