@@ -1,6 +1,6 @@
 import axios from 'axios'
 
-// 模拟数据，用于开发环境
+// 模拟数据，用于开发环境（仅在后端不可用时作为备用）
 const mockData = {
   // 模拟用户登录
   login: (username, password) => {
@@ -74,7 +74,9 @@ const mockData = {
         stock: Math.floor(Math.random() * 100),
         sales: Math.floor(Math.random() * 900) + 100,
         rating: (Math.random() * 2 + 3).toFixed(1),
-        tags: ['热销', '推荐', '新品', '生物农药', '环保', '进口', '广谱', '杀虫剂'].slice(0, Math.floor(Math.random() * 3) + 1)
+        tags: ['热销', '推荐', '新品', '生物农药', '环保', '进口', '广谱', '杀虫剂'].slice(0, Math.floor(Math.random() * 3) + 1),
+        status: Math.random() > 0.2 ? 1 : 0, // 80%概率上架
+        createTime: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000).toISOString()
       })
     }
     return {
@@ -171,21 +173,21 @@ const mockData = {
         createTime: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000).toISOString()
       })
     }
-    
+
     // 搜索过滤
     if (keyword) {
-      users = users.filter(user => 
-        user.username.includes(keyword) || 
-        user.nickname.includes(keyword) || 
+      users = users.filter(user =>
+        user.username.includes(keyword) ||
+        user.nickname.includes(keyword) ||
         user.phone.includes(keyword)
       )
     }
-    
+
     // 分页
     const start = (page - 1) * pageSize
     const end = start + pageSize
     const paginatedUsers = users.slice(start, end)
-    
+
     return {
       code: 200,
       message: 'success',
@@ -351,8 +353,9 @@ const mockData = {
   }
 }
 
-// 是否使用模拟数据
-const USE_MOCK = false // 使用真实后端接口
+// 是否使用模拟数据 - 设置为false，只使用真实后端
+const USE_MOCK = false
+console.log('API USE_MOCK setting:', USE_MOCK) // 调试日志
 
 const api = axios.create({
   baseURL: '/api',
@@ -376,14 +379,10 @@ api.interceptors.request.use(
 // 响应拦截器
 api.interceptors.response.use(
   (response) => {
-    // 如果是mock数据，直接返回完整响应对象
-    if (USE_MOCK) {
-      return response
-    }
-    // 否则返回response.data
+    // 返回response.data
     const result = response.data
     // 检查是否是标准的Result格式
-    if (result.code !== undefined) {
+    if (result && result.code !== undefined) {
       // 如果不是200，抛出错误，让catch处理
       if (result.code !== 200) {
         const error = new Error(result.message || '请求失败')
@@ -397,6 +396,17 @@ api.interceptors.response.use(
     return result
   },
   (error) => {
+    console.error('API请求错误:', error)
+
+    // 如果是网络错误或后端不可用
+    if (error.code === 'ERR_NETWORK' || error.response?.status === 404 || error.response?.status === 502) {
+      console.warn('后端服务不可用')
+      // 返回特殊的错误标记
+      const backendError = new Error('后端服务不可用')
+      backendError.code = 'BACKEND_UNAVAILABLE'
+      return Promise.reject(backendError)
+    }
+
     if (error.response?.status === 401) {
       localStorage.removeItem('token')
       window.location.href = '/login'
@@ -429,22 +439,40 @@ const mockRequest = (url, method, data, config = {}) => {
       } else if (url.match(/\/products\/\d+/) && method === 'get') {
         const id = url.match(/\d+/)[0]
         result = mockData.getProductDetail(id)
+      } else if (url.match(/\/products\/\d+/) && method === 'delete') {
+        const id = url.match(/\d+/)[0]
+        result = { code: 200, message: '删除成功', data: { id } }
+      } else if (url.match(/\/products\/\d+\/status/) && method === 'put') {
+        result = { code: 200, message: '状态更新成功', data: {} }
       } else if (url.includes('/cart/list') && method === 'get') {
         result = mockData.getCartList()
       } else if (url.includes('/cart/add') && method === 'post') {
         result = mockData.addToCart(data.productId, data.quantity)
       } else if (url.includes('/expert/list') && method === 'get') {
         result = mockData.getExpertList()
-    } else if (url.includes('/users') && method === 'get') {
-        result = mockData.getUsers(config?.params || {})
-    } else if (url.match(/\/users\/\d+/) && method === 'put') {
-        const id = url.match(/\d+/)[0]
-        result = mockData.updateUser(parseInt(id), data)
-    } else if (url.match(/\/users\/\d+/) && method === 'delete') {
+      } else if (url.includes('/user/list') && method === 'get') {
+          result = mockData.getUsers(config?.params || {})
+      } else if (url.includes('/users') && method === 'get') {
+          result = mockData.getUsers(config?.params || {})
+      } else if (url.match(/\/users\/\d+/) && method === 'put') {
+          const id = url.match(/\d+/)[0]
+          result = mockData.updateUser(parseInt(id), data)
+      } else if (url.match(/\/users\/\d+/) && method === 'delete') {
         const id = url.match(/\d+/)[0]
         result = mockData.deleteUser(parseInt(id))
-    } else if (url.includes('/users') && method === 'post') {
+      } else if (url.includes('/user') && method === 'post') {
         result = mockData.addUser(data)
+      } else if (url.includes('/users') && method === 'post') {
+        result = mockData.addUser(data)
+      } else if (url.match(/\/user\/\d+\/status/) && method === 'put') {
+        const id = url.match(/\/user\/(\d+)\/status/)[1]
+        result = { code: 200, message: '状态更新成功', data: { id } }
+      } else if (url.match(/\/user\/\d+$/) && method === 'put') {
+        const id = url.match(/\/user\/(\d+)$/)[1]
+        result = mockData.updateUser(parseInt(id), data)
+      } else if (url.match(/\/user\/\d+$/) && method === 'delete') {
+        const id = url.match(/\/user\/(\d+)$/)[1]
+        result = mockData.deleteUser(parseInt(id))
       } else if (url.includes('/planting/plans') && method === 'get') {
         result = mockData.getPlantingPlans()
       } else if (url.includes('/detection/upload') && method === 'post') {
@@ -475,29 +503,5 @@ const mockRequest = (url, method, data, config = {}) => {
   })
 }
 
-// 重写axios方法，使用模拟数据
-if (USE_MOCK) {
-  const originalRequest = api.request
-  api.request = async (config) => {
-    return mockRequest(config.url, config.method, config.data, config)
-  }
-  
-  // 重写常用方法
-  api.get = async (url, config) => {
-    return mockRequest(url, 'get', config?.data || {}, config)
-  }
-  
-  api.post = async (url, data, config) => {
-    return mockRequest(url, 'post', data)
-  }
-  
-  api.put = async (url, data, config) => {
-    return mockRequest(url, 'put', data)
-  }
-  
-  api.delete = async (url, config) => {
-    return mockRequest(url, 'delete', config?.data || {})
-  }
-}
-
+// 只使用真实后端，不启用mock
 export default api

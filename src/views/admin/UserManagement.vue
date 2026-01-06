@@ -3,9 +3,9 @@
     <h1>用户管理</h1>
     <div class="user-actions">
       <n-button type="primary" @click="handleAddUser">添加用户</n-button>
-      <n-input 
-        v-model:value="searchKeyword" 
-        placeholder="搜索用户" 
+      <n-input
+        v-model:value="searchKeyword"
+        placeholder="搜索用户"
         style="width: 300px; margin-left: 20px;"
         @keyup.enter="handleSearch"
       >
@@ -21,45 +21,34 @@
       <n-button type="info" style="margin-left: 10px;" @click="handleSearch">搜索</n-button>
       <n-button type="default" style="margin-left: 10px;" @click="resetSearch">重置</n-button>
     </div>
+
     <div class="user-table">
-      <n-table 
-        :columns="columns" 
-        :data="users" 
-        :pagination="pagination" 
+      <n-data-table
+        :columns="columns"
+        :data="users"
+        :pagination="pagination"
         bordered
         :loading="loading"
         @update:page="handlePageChange"
         @update:page-size="handlePageSizeChange"
-      >
-        <template #body-cell-operation="{ row }">
-          <div class="table-actions">
-            <n-button size="small" type="primary" @click="handleEditUser(row)">编辑</n-button>
-            <n-button size="small" type="danger" style="margin-left: 8px;" @click="handleDeleteUser(row)">删除</n-button>
-            <n-button 
-              size="small" 
-              type="info" 
-              style="margin-left: 8px;"
-              @click="handleToggleStatus(row)"
-            >
-              {{ row.status === 1 ? '禁用' : '启用' }}
-            </n-button>
-          </div>
-        </template>
-        <template #empty>
-          <div style="padding: 40px;">
-            <n-empty description="暂无用户数据" />
-          </div>
-        </template>
-      </n-table>
+        :row-key="(row) => row.id"
+      />
+      <div v-if="users.length === 0 && !loading" style="padding: 40px; text-align: center;">
+        <n-empty description="暂无用户数据" />
+      </div>
     </div>
-    
+
     <!-- 编辑用户对话框 -->
-    <n-modal 
-      v-model:show="editModalVisible" 
-      title="编辑用户" 
+    <n-modal
+      v-model:show="editModalVisible"
+      title="编辑用户"
       preset="dialog"
       :close-on-esc="false"
       :close-on-click-modal="false"
+      @positive-click="handleSaveUser"
+      @negative-click="editModalVisible = false"
+      positive-text="保存"
+      negative-text="取消"
     >
       <n-form ref="userFormRef" :model="editUserForm" :rules="userFormRules" label-width="80px">
         <n-form-item label="用户名" path="username">
@@ -72,35 +61,33 @@
           <n-input v-model:value="editUserForm.phone" placeholder="请输入手机号" />
         </n-form-item>
         <n-form-item label="角色" path="role">
-          <n-select 
-            v-model:value="editUserForm.role" 
+          <n-select
+            v-model:value="editUserForm.role"
             placeholder="请选择角色"
             :options="roleOptions"
-          >
-            <template #render-label="{ option }">
-              <span>{{ getRoleLabel(option.value) }}</span>
-            </template>
-          </n-select>
+          />
         </n-form-item>
         <n-form-item label="状态" path="status">
-          <n-switch v-model:value="editUserForm.status" :value="editUserForm.status === 1" />
+          <n-switch
+            v-model:value="editUserForm.status"
+            :checked-value="1"
+            :unchecked-value="0"
+          />
         </n-form-item>
       </n-form>
-      <template #footer>
-        <n-space>
-          <n-button @click="editModalVisible = false">取消</n-button>
-          <n-button type="primary" @click="handleSaveUser">保存</n-button>
-        </n-space>
-      </template>
     </n-modal>
-    
+
     <!-- 添加用户对话框 -->
-    <n-modal 
-      v-model:show="addModalVisible" 
-      title="添加用户" 
+    <n-modal
+      v-model:show="addModalVisible"
+      title="添加用户"
       preset="dialog"
       :close-on-esc="false"
       :close-on-click-modal="false"
+      @positive-click="handleAddUserSubmit"
+      @negative-click="addModalVisible = false"
+      positive-text="保存"
+      negative-text="取消"
     >
       <n-form ref="addUserFormRef" :model="addUserForm" :rules="addUserFormRules" label-width="80px">
         <n-form-item label="用户名" path="username">
@@ -109,9 +96,6 @@
         <n-form-item label="密码" path="password">
           <n-input v-model:value="addUserForm.password" type="password" placeholder="请输入密码" />
         </n-form-item>
-        <n-form-item label="确认密码" path="confirmPassword">
-          <n-input v-model:value="addUserForm.confirmPassword" type="password" placeholder="请确认密码" />
-        </n-form-item>
         <n-form-item label="昵称" path="nickname">
           <n-input v-model:value="addUserForm.nickname" placeholder="请输入昵称" />
         </n-form-item>
@@ -119,30 +103,58 @@
           <n-input v-model:value="addUserForm.phone" placeholder="请输入手机号" />
         </n-form-item>
         <n-form-item label="角色" path="role">
-          <n-select 
-            v-model:value="addUserForm.role" 
+          <n-select
+            v-model:value="addUserForm.role"
             placeholder="请选择角色"
             :options="roleOptions"
-          >
-            <template #render-label="{ option }">
-              <span>{{ getRoleLabel(option.value) }}</span>
-            </template>
-          </n-select>
+          />
         </n-form-item>
       </n-form>
-      <template #footer>
-        <n-space>
-          <n-button @click="addModalVisible = false">取消</n-button>
-          <n-button type="primary" @click="handleAddUserSubmit">保存</n-button>
-        </n-space>
-      </template>
+    </n-modal>
+
+    <!-- 删除用户确认对话框 -->
+    <n-modal
+      v-model:show="deleteModalVisible"
+      title="删除确认"
+      preset="dialog"
+      type="warning"
+      :close-on-esc="false"
+      :close-on-click-modal="false"
+      @positive-click="confirmDelete"
+      @negative-click="cancelDelete"
+      positive-text="确定删除"
+      negative-text="取消"
+    >
+      <p>确定要删除用户 <strong>{{ deleteTargetUser?.username }}</strong> 吗？</p>
+      <p style="color: #ff4d4f; margin-top: 8px;">删除后将无法恢复！</p>
+    </n-modal>
+
+    <!-- 认证用户确认对话框 -->
+    <n-modal
+      v-model:show="certifyModalVisible"
+      title="用户认证"
+      preset="dialog"
+      type="info"
+      :close-on-esc="false"
+      :close-on-click-modal="false"
+      @positive-click="confirmCertify"
+      @negative-click="cancelCertify"
+      positive-text="确认认证"
+      negative-text="取消"
+    >
+      <p>确定要将用户 <strong>{{ certifyTargetUser?.username }}</strong> 认证为专家吗？</p>
+      <div style="margin-top: 12px; padding: 12px; background: #f5f5f5; border-radius: 4px;">
+        <div style="font-weight: bold; margin-bottom: 8px;">认证材料：</div>
+        <div style="color: #333; white-space: pre-wrap; line-height: 1.6;">{{ certifyTargetUser?.authMaterials || '无认证材料' }}</div>
+      </div>
+      <p style="color: #1890ff; margin-top: 12px;">认证后该用户将获得专家权限和相关功能。</p>
     </n-modal>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
-import { NIcon, useMessage } from 'naive-ui'
+import { ref, reactive, onMounted, h } from 'vue'
+import { NIcon, useMessage, NButton } from 'naive-ui'
 import api from '@/api/index.js'
 
 // 用户管理组件
@@ -155,13 +167,18 @@ const message = useMessage()
 const pagination = ref({
   pageSize: 10,
   showSizePicker: true,
-  pageSizeOptions: ['10', '20', '50', '100'],
+  pageSizeOptions: [10, 20, 50, 100],
   page: 1,
-  total: 0
+  total: 0,
+  prefix: (item) => `共 ${item.total} 条`
 })
 
-// 角色选项
-const roleOptions = ref(['ADMIN', 'EXPERT', 'FARMER'])
+// 角色选项 - Naive UI需要对象格式
+const roleOptions = ref([
+  { label: '农户', value: 'FARMER' },
+  { label: '管理员', value: 'ADMIN' },
+  { label: '专家', value: 'EXPERT' }
+])
 
 // 添加用户对话框
 const addModalVisible = ref(false)
@@ -169,7 +186,6 @@ const addUserFormRef = ref(null)
 const addUserForm = reactive({
   username: '',
   password: '',
-  confirmPassword: '',
   nickname: '',
   phone: '',
   role: 'FARMER'
@@ -184,10 +200,6 @@ const addUserFormRules = reactive({
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
     { min: 6, max: 20, message: '密码长度在 6 到 20 个字符', trigger: 'blur' }
-  ],
-  confirmPassword: [
-    { required: true, message: '请确认密码', trigger: 'blur' },
-    { validator: (rule, value) => value === addUserForm.password, message: '两次输入密码不一致', trigger: 'blur' }
   ],
   nickname: [
     { required: true, message: '请输入昵称', trigger: 'blur' },
@@ -214,6 +226,14 @@ const editUserForm = reactive({
   status: 1
 })
 
+// 删除用户对话框
+const deleteModalVisible = ref(false)
+const deleteTargetUser = ref(null)
+
+// 认证用户对话框
+const certifyModalVisible = ref(false)
+const certifyTargetUser = ref(null)
+
 // 表单验证规则
 const userFormRules = reactive({
   nickname: [
@@ -231,26 +251,89 @@ const userFormRules = reactive({
 
 // 表格列配置
 const columns = ref([
-  { title: '用户ID', key: 'id', width: 80 },
-  { title: '用户名', key: 'username', width: 150 },
-  { title: '昵称', key: 'nickname', width: 150 },
-  { title: '手机号', key: 'phone', width: 150 },
-  { title: '角色', key: 'role', width: 120, render: (row) => {
-    return getRoleLabel(row.role)
-  }},
-  { title: '状态', key: 'status', width: 100, render: (row) => {
-    return row.status === 1 ? '启用' : '禁用'
-  }},
-  { title: '注册时间', key: 'createTime', width: 200 },
-  { title: '认证状态', key: 'authStatus', width: 120, render: (row) => {
-    const statusMap = { 0: '未认证', 1: '审核中', 2: '已认证' }
-    return statusMap[row.authStatus] || '未知'
-  }},
-  { title: '操作', key: 'operation', width: 200 }
+  {
+    title: '用户ID',
+    key: 'id',
+    width: 80,
+    render: (row) => row.id || '-'
+  },
+  {
+    title: '用户名',
+    key: 'username',
+    width: 150,
+    render: (row) => row.username || '-'
+  },
+  {
+    title: '昵称',
+    key: 'nickname',
+    width: 150,
+    render: (row) => row.nickname || '-'
+  },
+  {
+    title: '手机号',
+    key: 'phone',
+    width: 150,
+    render: (row) => row.phone || '-'
+  },
+  {
+    title: '角色',
+    key: 'role',
+    width: 120,
+    render: (row) => getRoleLabel(row.role)
+  },
+  {
+    title: '状态',
+    key: 'status',
+    width: 100,
+    render: (row) => row.status === 1 ? '启用' : '禁用'
+  },
+  {
+    title: '注册时间',
+    key: 'createTime',
+    width: 200,
+    render: (row) => row.createTime || '-'
+  },
+  {
+    title: '操作',
+    key: 'operation',
+    width: 180,
+    render: (row) => {
+      const buttons = [
+        h(NButton, {
+          size: 'small',
+          type: 'primary',
+          onClick: () => handleEditUser(row),
+          style: { marginRight: '8px' }
+        }, '编辑'),
+        h(NButton, {
+          size: 'small',
+          type: 'error',
+          onClick: () => handleDeleteUser(row),
+          style: { marginRight: '8px' }
+        }, '删除')
+      ]
+
+      // 只有专家角色才显示认证按钮
+      if (row.role === 'EXPERT') {
+        buttons.push(h(NButton, {
+          size: 'small',
+          type: 'info',
+          onClick: () => handleCertifyUser(row),
+          disabled: row.authStatus === 2,
+          style: { marginRight: '8px' }
+        }, row.authStatus === 2 ? '已认证' : '认证'))
+      }
+
+      return h('div', { class: 'table-actions' }, buttons)
+    }
+  }
 ])
 
 // 页面加载时获取用户列表
 onMounted(() => {
+  console.log('[UserManagement] Component mounted')
+  console.log('[UserManagement] Initial roleOptions:', JSON.stringify(roleOptions.value))
+  console.log('[UserManagement] Initial addModalVisible:', addModalVisible.value)
   fetchUsers()
 })
 
@@ -263,14 +346,57 @@ const fetchUsers = async () => {
       pageSize: pagination.value.pageSize,
       keyword: searchKeyword.value
     }
+
     // 调用用户列表API
     const response = await api.get('/user/list', { params })
-    users.value = response.data || []
-    pagination.value.total = users.value.length || 0
-    message.success('获取用户列表成功')
+
+    // 处理响应数据 - 后端返回标准Result格式 {code: 200, data: [...]}
+    let userData = null
+
+    if (response && response.code === 200 && Array.isArray(response.data)) {
+      // 标准Result格式: {code: 200, data: [...]}
+      userData = response.data
+    } else if (Array.isArray(response)) {
+      // 兼容直接返回数组的情况
+      userData = response
+    } else if (response && response.data && Array.isArray(response.data)) {
+      // 其他可能的格式
+      userData = response.data
+    } else {
+      throw new Error('响应格式不正确')
+    }
+
+    if (userData && Array.isArray(userData)) {
+      // 为每个用户数据添加nickname字段（如果为null则设为空字符串）
+      const processedData = userData.map(user => ({
+        ...user,
+        nickname: user.nickname || '', // 避免null值导致显示问题
+        phone: user.phone || '',
+        username: user.username || '',
+        role: user.role || 'FARMER',
+        status: user.status ?? 1,
+        authStatus: user.authStatus ?? 0,
+        createTime: user.createTime || ''
+      }))
+
+      users.value = processedData
+      pagination.value.total = userData.length
+      message.success(`获取用户列表成功，共 ${userData.length} 条数据`)
+    } else {
+      users.value = []
+      pagination.value.total = 0
+      message.warning('获取到的数据格式不正确')
+    }
   } catch (error) {
-    console.error('获取用户列表失败:', error)
-    message.error('获取用户列表失败')
+    // 如果是后端不可用，提示用户
+    if (error.code === 'BACKEND_UNAVAILABLE') {
+      message.error('后端服务不可用，请检查服务器状态')
+    } else if (error.message === '响应格式不正确') {
+      message.error('数据格式异常，请检查后端接口')
+    } else {
+      message.error('获取用户列表失败: ' + (error.message || '未知错误'))
+    }
+
     users.value = []
     pagination.value.total = 0
   } finally {
@@ -306,17 +432,20 @@ const resetSearch = () => {
 
 // 添加用户
 const handleAddUser = () => {
+  console.log('[UserManagement] handleAddUser called')
   // 重置表单
   Object.assign(addUserForm, {
     username: '',
     password: '',
-    confirmPassword: '',
     nickname: '',
     phone: '',
     role: 'FARMER'
   })
+  console.log('[UserManagement] addUserForm after reset:', { ...addUserForm })
   // 打开添加用户对话框
   addModalVisible.value = true
+  console.log('[UserManagement] addModalVisible set to:', addModalVisible.value)
+  console.log('[UserManagement] roleOptions:', JSON.stringify(roleOptions.value))
 }
 
 // 编辑用户
@@ -327,25 +456,35 @@ const handleEditUser = (row) => {
 }
 
 // 删除用户
-const handleDeleteUser = async (row) => {
+const handleDeleteUser = (row) => {
+  // 设置要删除的用户信息
+  deleteTargetUser.value = row
+  // 显示删除确认弹窗
+  deleteModalVisible.value = true
+}
+
+// 确认删除
+const confirmDelete = async () => {
+  if (!deleteTargetUser.value) return
+
   try {
-    // 显示确认对话框
-    const result = await message.warning(
-      `确定要删除用户 ${row.username} 吗？删除后无法恢复。`,
-      { showIcon: true, type: 'warning', duration: 0, closable: true, positiveText: '确定', negativeText: '取消' }
-    )
-    
-    // 如果用户点击了确定按钮
-    if (result === 'positive') {
-      // 调用删除用户API
-      const response = await api.delete(`/user/${row.id}`)
-      message.success('删除用户成功')
-      
-      // 刷新用户列表
-      fetchUsers()
-    }
+    console.log('[UserManagement] Deleting user:', deleteTargetUser.value.id)
+    const response = await api.delete(`/user/${deleteTargetUser.value.id}`)
+    console.log('[UserManagement] Delete response:', response)
+
+    message.success('删除用户成功')
+
+    // 关闭弹窗
+    deleteModalVisible.value = false
+
+    // 清空目标用户
+    deleteTargetUser.value = null
+
+    // 刷新用户列表
+    fetchUsers()
   } catch (error) {
-    console.error('删除用户失败:', error)
+    console.error('[UserManagement] 删除用户失败:', error)
+    console.error('[UserManagement] Error details:', error.message, error.code, error.response)
     if (error.message) {
       message.error(error.message)
     } else {
@@ -354,18 +493,71 @@ const handleDeleteUser = async (row) => {
   }
 }
 
+// 取消删除
+const cancelDelete = () => {
+  deleteModalVisible.value = false
+  deleteTargetUser.value = null
+}
+
+// 认证用户
+const handleCertifyUser = (row) => {
+  // 设置要认证的用户信息
+  certifyTargetUser.value = row
+  // 显示认证确认弹窗
+  certifyModalVisible.value = true
+}
+
+// 确认认证
+const confirmCertify = async () => {
+  if (!certifyTargetUser.value) return
+
+  try {
+    console.log('[UserManagement] Certifying user:', certifyTargetUser.value.id)
+    // 调用认证API，将authStatus设置为2（已认证）
+    const response = await api.put(`/user/${certifyTargetUser.value.id}/auth-status`, {}, {
+      params: { authStatus: 2 }
+    })
+    console.log('[UserManagement] Certify response:', response)
+
+    message.success('用户认证成功')
+
+    // 关闭弹窗
+    certifyModalVisible.value = false
+
+    // 清空目标用户
+    certifyTargetUser.value = null
+
+    // 刷新用户列表
+    fetchUsers()
+  } catch (error) {
+    console.error('[UserManagement] 认证用户失败:', error)
+    console.error('[UserManagement] Error details:', error.message, error.code, error.response)
+    if (error.message) {
+      message.error(error.message)
+    } else {
+      message.error('认证用户失败')
+    }
+  }
+}
+
+// 取消认证
+const cancelCertify = () => {
+  certifyModalVisible.value = false
+  certifyTargetUser.value = null
+}
+
 // 切换用户状态
 const handleToggleStatus = async (row) => {
   const newStatus = row.status === 1 ? 0 : 1
   const statusText = newStatus === 1 ? '启用' : '禁用'
-  
+
   try {
     // 调用更新用户状态API
-    const response = await api.put(`/user/${row.id}/status`, {}, { 
-      params: { status: newStatus } 
+    const response = await api.put(`/user/${row.id}/status`, {}, {
+      params: { status: newStatus }
     })
     message.success(`${statusText}用户成功`)
-    
+
     // 刷新用户列表
     fetchUsers()
   } catch (error) {
@@ -378,50 +570,84 @@ const handleToggleStatus = async (row) => {
   }
 }
 
-// 保存用户编辑
+// 保存用户编辑 - 用于 @positive-click 事件
 const handleSaveUser = async () => {
-  if (!userFormRef.value) return
-  
+  console.log('[UserManagement] handleSaveUser called')
+  if (!userFormRef.value) {
+    console.log('[UserManagement] ERROR: userFormRef is null')
+    message.error('表单引用为空，无法提交')
+    return false
+  }
+
   try {
+    console.log('[UserManagement] Starting form validation...')
     await userFormRef.value.validate()
+    console.log('[UserManagement] Form validation passed')
+
     // 调用更新用户API
+    console.log('[UserManagement] Calling API with data:', { ...editUserForm })
     const response = await api.put(`/user/${editUserForm.id}`, editUserForm)
+    console.log('[UserManagement] API response:', response)
+
     message.success('用户信息更新成功')
-    editModalVisible.value = false
-    fetchUsers() // 刷新用户列表
+
+    // 刷新用户列表
+    fetchUsers()
+
+    // 返回 true 允许关闭对话框
+    return true
   } catch (error) {
-    console.error('更新用户失败:', error)
+    console.error('[UserManagement] 更新用户失败:', error)
+    console.error('[UserManagement] Error details:', error.message, error.code, error.response)
     if (error.message) {
       message.error(error.message)
     } else {
       message.error('更新用户失败')
     }
+    // 返回 false 阻止关闭对话框
+    return false
   }
 }
 
-// 提交添加用户
+// 提交添加用户 - 用于 @positive-click 事件
 const handleAddUserSubmit = async () => {
-  if (!addUserFormRef.value) return
-  
+  console.log('[UserManagement] handleAddUserSubmit called')
+  console.log('[UserManagement] addUserFormRef value:', addUserFormRef.value)
+  console.log('[UserManagement] addUserForm data:', { ...addUserForm })
+
+  if (!addUserFormRef.value) {
+    console.log('[UserManagement] ERROR: addUserFormRef is null')
+    message.error('表单引用为空，无法提交')
+    return false // 返回 false 阻止关闭对话框
+  }
+
   try {
+    console.log('[UserManagement] Starting form validation...')
     await addUserFormRef.value.validate()
-    
+    console.log('[UserManagement] Form validation passed')
+
     // 调用添加用户API
+    console.log('[UserManagement] Calling API with data:', { ...addUserForm })
     const response = await api.post('/user', addUserForm)
+    console.log('[UserManagement] API response:', response)
+
     message.success('添加用户成功')
-    
-    // 关闭对话框
-    addModalVisible.value = false
-    
+
     // 刷新用户列表
     fetchUsers()
+
+    // 返回 true 允许关闭对话框
+    return true
   } catch (error) {
-    console.error('添加用户失败:', error)
+    console.error('[UserManagement] 添加用户失败:', error)
+    console.error('[UserManagement] Error details:', error.message, error.code, error.response)
     if (error.message) {
       message.error(error.message)
     } else {
       message.error('添加用户失败')
     }
+    // 返回 false 阻止关闭对话框
+    return false
   }
 }
 
