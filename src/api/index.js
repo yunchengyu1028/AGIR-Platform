@@ -356,7 +356,7 @@ const USE_MOCK = false // 使用真实后端接口
 
 const api = axios.create({
   baseURL: '/api',
-  timeout: 10000,
+  timeout: 0, // 0表示不限制超时时间
 })
 
 // 请求拦截器

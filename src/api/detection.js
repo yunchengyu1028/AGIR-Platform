@@ -1,13 +1,12 @@
 import api from './index'
 
 export const detectionApi = {
-  // 上传图片识别
-  uploadImage: (image, userId, location) => {
+  // 上传图片识别 - 对接后端 /ai/analyze 接口
+  uploadImage: (image) => {
     const formData = new FormData();
-    formData.append('image', image);
-    return api.post('/detection/upload', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-      params: { userId, location }
+    formData.append('file', image); // 后端接收参数名为 file
+    return api.post('/ai/analyze', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
     });
   },
 
