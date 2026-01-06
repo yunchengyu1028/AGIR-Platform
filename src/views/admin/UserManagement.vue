@@ -6,20 +6,30 @@
       <n-input
         v-model:value="searchKeyword"
         placeholder="搜索用户"
-        style="width: 300px; margin-left: 20px;"
+        style="width: 300px; margin-left: 20px"
         @keyup.enter="handleSearch"
       >
         <template #icon>
           <n-icon>
-            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
           </n-icon>
         </template>
       </n-input>
-      <n-button type="info" style="margin-left: 10px;" @click="handleSearch">搜索</n-button>
-      <n-button type="default" style="margin-left: 10px;" @click="resetSearch">重置</n-button>
+      <n-button type="info" style="margin-left: 10px" @click="handleSearch">搜索</n-button>
+      <n-button type="default" style="margin-left: 10px" @click="resetSearch">重置</n-button>
     </div>
 
     <div class="user-table">
@@ -29,13 +39,16 @@
         :pagination="pagination"
         :remote="true"
         :loading="loading"
-        :row-key="row => row.id"
+        :row-key="(row) => row.id"
         @update:page="handlePageChange"
         @update:page-size="handlePageSizeChange"
-      />
-      <div v-if="users.length === 0 && !loading" style="padding: 40px; text-align: center;">
-        <n-empty description="暂无用户数据" />
-      </div>
+      >
+        <template #empty>
+          <div style="padding: 40px; text-align: center">
+            <n-empty description="暂无用户数据" />
+          </div>
+        </template>
+      </n-data-table>
     </div>
 
     <!-- 编辑用户对话框 -->
@@ -68,11 +81,7 @@
           />
         </n-form-item>
         <n-form-item label="状态" path="status">
-          <n-switch
-            v-model:value="editUserForm.status"
-            :checked-value="1"
-            :unchecked-value="0"
-          />
+          <n-switch v-model:value="editUserForm.status" :checked-value="1" :unchecked-value="0" />
         </n-form-item>
       </n-form>
     </n-modal>
@@ -89,7 +98,12 @@
       positive-text="保存"
       negative-text="取消"
     >
-      <n-form ref="addUserFormRef" :model="addUserForm" :rules="addUserFormRules" label-width="80px">
+      <n-form
+        ref="addUserFormRef"
+        :model="addUserForm"
+        :rules="addUserFormRules"
+        label-width="80px"
+      >
         <n-form-item label="用户名" path="username">
           <n-input v-model:value="addUserForm.username" placeholder="请输入用户名" />
         </n-form-item>
@@ -125,8 +139,10 @@
       positive-text="确定删除"
       negative-text="取消"
     >
-      <p>确定要删除用户 <strong>{{ deleteTargetUser?.username }}</strong> 吗？</p>
-      <p style="color: #ff4d4f; margin-top: 8px;">删除后将无法恢复！</p>
+      <p>
+        确定要删除用户 <strong>{{ deleteTargetUser?.username }}</strong> 吗？
+      </p>
+      <p style="color: #ff4d4f; margin-top: 8px">删除后将无法恢复！</p>
     </n-modal>
 
     <!-- 认证用户确认对话框 -->
@@ -142,12 +158,16 @@
       positive-text="确认认证"
       negative-text="取消"
     >
-      <p>确定要将用户 <strong>{{ certifyTargetUser?.username }}</strong> 认证为专家吗？</p>
-      <div style="margin-top: 12px; padding: 12px; background: #f5f5f5; border-radius: 4px;">
-        <div style="font-weight: bold; margin-bottom: 8px;">认证材料：</div>
-        <div style="color: #333; white-space: pre-wrap; line-height: 1.6;">{{ certifyTargetUser?.authMaterials || '无认证材料' }}</div>
+      <p>
+        确定要将用户 <strong>{{ certifyTargetUser?.username }}</strong> 认证为专家吗？
+      </p>
+      <div style="margin-top: 12px; padding: 12px; background: #f5f5f5; border-radius: 4px">
+        <div style="font-weight: bold; margin-bottom: 8px">认证材料：</div>
+        <div style="color: #333; white-space: pre-wrap; line-height: 1.6">
+          {{ certifyTargetUser?.authMaterials || '无认证材料' }}
+        </div>
       </div>
-      <p style="color: #1890ff; margin-top: 12px;">认证后该用户将获得专家权限和相关功能。</p>
+      <p style="color: #1890ff; margin-top: 12px">认证后该用户将获得专家权限和相关功能。</p>
     </n-modal>
   </div>
 </template>
@@ -167,17 +187,17 @@ const message = useMessage()
 const pagination = ref({
   page: 1,
   pageSize: 10,
-  pageCount: 0,       // 核心字段
+  pageCount: 0, // 核心字段
   showSizePicker: true,
   pageSizeOptions: [10, 20, 50, 100],
-  showQuickJumper: true
+  showQuickJumper: true,
 })
 
 // 角色选项 - Naive UI需要对象格式
 const roleOptions = ref([
   { label: '农户', value: 'FARMER' },
   { label: '管理员', value: 'ADMIN' },
-  { label: '专家', value: 'EXPERT' }
+  { label: '专家', value: 'EXPERT' },
 ])
 
 // 添加用户对话框
@@ -188,30 +208,28 @@ const addUserForm = reactive({
   password: '',
   nickname: '',
   phone: '',
-  role: 'FARMER'
+  role: 'FARMER',
 })
 
 // 添加用户表单验证规则
 const addUserFormRules = reactive({
   username: [
     { required: true, message: '请输入用户名', trigger: 'blur' },
-    { min: 3, max: 20, message: '用户名长度在 3 到 20 个字符', trigger: 'blur' }
+    { min: 3, max: 20, message: '用户名长度在 3 到 20 个字符', trigger: 'blur' },
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 6, max: 20, message: '密码长度在 6 到 20 个字符', trigger: 'blur' }
+    { min: 6, max: 20, message: '密码长度在 6 到 20 个字符', trigger: 'blur' },
   ],
   nickname: [
     { required: true, message: '请输入昵称', trigger: 'blur' },
-    { min: 2, max: 20, message: '昵称长度在 2 到 20 个字符', trigger: 'blur' }
+    { min: 2, max: 20, message: '昵称长度在 2 到 20 个字符', trigger: 'blur' },
   ],
   phone: [
     { required: true, message: '请输入手机号', trigger: 'blur' },
-    { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号格式', trigger: 'blur' }
+    { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号格式', trigger: 'blur' },
   ],
-  role: [
-    { required: true, message: '请选择角色', trigger: 'change' }
-  ]
+  role: [{ required: true, message: '请选择角色', trigger: 'change' }],
 })
 
 // 编辑用户对话框
@@ -223,7 +241,7 @@ const editUserForm = reactive({
   nickname: '',
   phone: '',
   role: '',
-  status: 1
+  status: 1,
 })
 
 // 删除用户对话框
@@ -238,15 +256,13 @@ const certifyTargetUser = ref(null)
 const userFormRules = reactive({
   nickname: [
     { required: true, message: '请输入昵称', trigger: 'blur' },
-    { min: 2, max: 20, message: '昵称长度在 2 到 20 个字符', trigger: 'blur' }
+    { min: 2, max: 20, message: '昵称长度在 2 到 20 个字符', trigger: 'blur' },
   ],
   phone: [
     { required: true, message: '请输入手机号', trigger: 'blur' },
-    { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号格式', trigger: 'blur' }
+    { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号格式', trigger: 'blur' },
   ],
-  role: [
-    { required: true, message: '请选择角色', trigger: 'change' }
-  ]
+  role: [{ required: true, message: '请选择角色', trigger: 'change' }],
 })
 
 // 表格列配置
@@ -255,43 +271,43 @@ const columns = ref([
     title: '用户ID',
     key: 'id',
     width: 80,
-    render: (row) => row.id || '-'
+    render: (row) => row.id || '-',
   },
   {
     title: '用户名',
     key: 'username',
     width: 150,
-    render: (row) => row.username || '-'
+    render: (row) => row.username || '-',
   },
   {
     title: '昵称',
     key: 'nickname',
     width: 150,
-    render: (row) => row.nickname || '-'
+    render: (row) => row.nickname || '-',
   },
   {
     title: '手机号',
     key: 'phone',
     width: 150,
-    render: (row) => row.phone || '-'
+    render: (row) => row.phone || '-',
   },
   {
     title: '角色',
     key: 'role',
     width: 120,
-    render: (row) => getRoleLabel(row.role)
+    render: (row) => getRoleLabel(row.role),
   },
   {
     title: '状态',
     key: 'status',
     width: 100,
-    render: (row) => row.status === 1 ? '启用' : '禁用'
+    render: (row) => (row.status === 1 ? '启用' : '禁用'),
   },
   {
     title: '注册时间',
     key: 'createTime',
     width: 200,
-    render: (row) => row.createTime || '-'
+    render: (row) => row.createTime || '-',
   },
   {
     title: '操作',
@@ -299,34 +315,48 @@ const columns = ref([
     width: 180,
     render: (row) => {
       const buttons = [
-        h(NButton, {
-          size: 'small',
-          type: 'primary',
-          onClick: () => handleEditUser(row),
-          style: { marginRight: '8px' }
-        }, '编辑'),
-        h(NButton, {
-          size: 'small',
-          type: 'error',
-          onClick: () => handleDeleteUser(row),
-          style: { marginRight: '8px' }
-        }, '删除')
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'primary',
+            onClick: () => handleEditUser(row),
+            style: { marginRight: '8px' },
+          },
+          '编辑',
+        ),
+        h(
+          NButton,
+          {
+            size: 'small',
+            type: 'error',
+            onClick: () => handleDeleteUser(row),
+            style: { marginRight: '8px' },
+          },
+          '删除',
+        ),
       ]
 
       // 只有专家角色才显示认证按钮
       if (row.role === 'EXPERT') {
-        buttons.push(h(NButton, {
-          size: 'small',
-          type: 'info',
-          onClick: () => handleCertifyUser(row),
-          disabled: row.authStatus === 2,
-          style: { marginRight: '8px' }
-        }, row.authStatus === 2 ? '已认证' : '认证'))
+        buttons.push(
+          h(
+            NButton,
+            {
+              size: 'small',
+              type: 'info',
+              onClick: () => handleCertifyUser(row),
+              disabled: row.authStatus === 2,
+              style: { marginRight: '8px' },
+            },
+            row.authStatus === 2 ? '已认证' : '认证',
+          ),
+        )
       }
 
       return h('div', { class: 'table-actions' }, buttons)
-    }
-  }
+    },
+  },
 ])
 
 // 页面加载时获取用户列表
@@ -338,11 +368,15 @@ onMounted(() => {
 const fetchUsers = async () => {
   loading.value = true
   try {
-    const params = { page: pagination.value.page, pageSize: pagination.value.pageSize, keyword: searchKeyword.value }
+    const params = {
+      page: pagination.value.page,
+      pageSize: pagination.value.pageSize,
+      keyword: searchKeyword.value,
+    }
     const res = await api.get('/user/list', { params })
     const list = res.data.list || []
     const total = res.data.total || 0
-    users.value = list.map(u => ({ ...u, status: u.status ?? 1, authStatus: u.authStatus ?? 0 }))
+    users.value = list.map((u) => ({ ...u, status: u.status ?? 1, authStatus: u.authStatus ?? 0 }))
     pagination.value.pageCount = Math.ceil(total / pagination.value.pageSize)
   } finally {
     loading.value = false
@@ -383,7 +417,7 @@ const handleAddUser = () => {
     password: '',
     nickname: '',
     phone: '',
-    role: 'FARMER'
+    role: 'FARMER',
   })
   // 打开添加用户对话框
   addModalVisible.value = true
@@ -450,9 +484,13 @@ const confirmCertify = async () => {
 
   try {
     // 调用认证API，将authStatus设置为2（已认证）
-    const response = await api.put(`/user/${certifyTargetUser.value.id}/auth-status`, {}, {
-      params: { authStatus: 2 }
-    })
+    const response = await api.put(
+      `/user/${certifyTargetUser.value.id}/auth-status`,
+      {},
+      {
+        params: { authStatus: 2 },
+      },
+    )
 
     message.success('用户认证成功')
 
@@ -486,9 +524,13 @@ const handleToggleStatus = async (row) => {
 
   try {
     // 调用更新用户状态API
-    const response = await api.put(`/user/${row.id}/status`, {}, {
-      params: { status: newStatus }
-    })
+    const response = await api.put(
+      `/user/${row.id}/status`,
+      {},
+      {
+        params: { status: newStatus },
+      },
+    )
     message.success(`${statusText}用户成功`)
 
     // 刷新用户列表
@@ -566,7 +608,7 @@ const handleAddUserSubmit = async () => {
 
 // 获取角色标签
 const getRoleLabel = (role) => {
-  const roleMap = { 'ADMIN': '管理员', 'EXPERT': '专家', 'FARMER': '农户' }
+  const roleMap = { ADMIN: '管理员', EXPERT: '专家', FARMER: '农户' }
   return roleMap[role] || role
 }
 </script>
