@@ -73,7 +73,6 @@ const pagination = ref({
 
 // 页面加载时获取商品列表
 onMounted(() => {
-  console.log('ProductManagement component mounted') // 调试日志
   fetchProducts()
 })
 
@@ -82,8 +81,6 @@ const fetchProducts = async () => {
   loading.value = true
   try {
     const response = await api.get('/products')
-    console.log('商品列表完整响应:', response)
-    console.log('商品数据类型:', typeof response)
 
     // 处理响应数据 - 后端返回标准Result格式 {code: 200, data: [...]}
     let productData = null
@@ -98,25 +95,19 @@ const fetchProducts = async () => {
       // 其他可能的格式
       productData = response.data
     } else {
-      console.log('无法识别的商品响应格式:', response)
       throw new Error('响应格式不正确')
     }
 
     if (productData && Array.isArray(productData)) {
       products.value = productData
       pagination.value.total = productData.length || 0
-      console.log('设置后的products.value:', products.value)
       message.success(`获取商品列表成功，共 ${productData.length} 条数据`)
     } else {
-      console.log('商品数据不是数组或为空:', productData)
       products.value = []
       pagination.value.total = 0
       message.warning('获取到的商品数据格式不正确')
     }
   } catch (error) {
-    console.error('获取商品列表失败:', error)
-    console.error('错误详情:', error.message, error.code)
-
     // 如果是后端不可用，提示用户
     if (error.code === 'BACKEND_UNAVAILABLE') {
       message.error('后端服务不可用，请检查服务器状态')
@@ -157,7 +148,6 @@ const handleDeleteProduct = async (row) => {
       fetchProducts() // 刷新列表
     }
   } catch (error) {
-    console.error('删除商品失败:', error)
     if (error.message) {
       message.error(error.message)
     } else {
@@ -180,7 +170,6 @@ const handleToggleStatus = async (row) => {
     // 刷新列表
     fetchProducts()
   } catch (error) {
-    console.error(`${statusText}商品失败:`, error)
     if (error.message) {
       message.error(error.message)
     } else {

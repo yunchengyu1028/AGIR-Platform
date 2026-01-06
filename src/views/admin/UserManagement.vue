@@ -27,11 +27,11 @@
         :columns="columns"
         :data="users"
         :pagination="pagination"
-        bordered
+        :remote="true"
         :loading="loading"
+        :row-key="row => row.id"
         @update:page="handlePageChange"
         @update:page-size="handlePageSizeChange"
-        :row-key="(row) => row.id"
       />
       <div v-if="users.length === 0 && !loading" style="padding: 40px; text-align: center;">
         <n-empty description="暂无用户数据" />
@@ -165,12 +165,12 @@ const message = useMessage()
 
 // 分页配置
 const pagination = ref({
+  page: 1,
   pageSize: 10,
+  pageCount: 0,       // 核心字段
   showSizePicker: true,
   pageSizeOptions: [10, 20, 50, 100],
-  page: 1,
-  total: 0,
-  prefix: (item) => `共 ${item.total} 条`
+  showQuickJumper: true
 })
 
 // 角色选项 - Naive UI需要对象格式
@@ -331,9 +331,6 @@ const columns = ref([
 
 // 页面加载时获取用户列表
 onMounted(() => {
-  console.log('[UserManagement] Component mounted')
-  console.log('[UserManagement] Initial roleOptions:', JSON.stringify(roleOptions.value))
-  console.log('[UserManagement] Initial addModalVisible:', addModalVisible.value)
   fetchUsers()
 })
 
@@ -341,64 +338,12 @@ onMounted(() => {
 const fetchUsers = async () => {
   loading.value = true
   try {
-    const params = {
-      page: pagination.value.page,
-      pageSize: pagination.value.pageSize,
-      keyword: searchKeyword.value
-    }
-
-    // 调用用户列表API
-    const response = await api.get('/user/list', { params })
-
-    // 处理响应数据 - 后端返回标准Result格式 {code: 200, data: [...]}
-    let userData = null
-
-    if (response && response.code === 200 && Array.isArray(response.data)) {
-      // 标准Result格式: {code: 200, data: [...]}
-      userData = response.data
-    } else if (Array.isArray(response)) {
-      // 兼容直接返回数组的情况
-      userData = response
-    } else if (response && response.data && Array.isArray(response.data)) {
-      // 其他可能的格式
-      userData = response.data
-    } else {
-      throw new Error('响应格式不正确')
-    }
-
-    if (userData && Array.isArray(userData)) {
-      // 为每个用户数据添加nickname字段（如果为null则设为空字符串）
-      const processedData = userData.map(user => ({
-        ...user,
-        nickname: user.nickname || '', // 避免null值导致显示问题
-        phone: user.phone || '',
-        username: user.username || '',
-        role: user.role || 'FARMER',
-        status: user.status ?? 1,
-        authStatus: user.authStatus ?? 0,
-        createTime: user.createTime || ''
-      }))
-
-      users.value = processedData
-      pagination.value.total = userData.length
-      message.success(`获取用户列表成功，共 ${userData.length} 条数据`)
-    } else {
-      users.value = []
-      pagination.value.total = 0
-      message.warning('获取到的数据格式不正确')
-    }
-  } catch (error) {
-    // 如果是后端不可用，提示用户
-    if (error.code === 'BACKEND_UNAVAILABLE') {
-      message.error('后端服务不可用，请检查服务器状态')
-    } else if (error.message === '响应格式不正确') {
-      message.error('数据格式异常，请检查后端接口')
-    } else {
-      message.error('获取用户列表失败: ' + (error.message || '未知错误'))
-    }
-
-    users.value = []
-    pagination.value.total = 0
+    const params = { page: pagination.value.page, pageSize: pagination.value.pageSize, keyword: searchKeyword.value }
+    const res = await api.get('/user/list', { params })
+    const list = res.data.list || []
+    const total = res.data.total || 0
+    users.value = list.map(u => ({ ...u, status: u.status ?? 1, authStatus: u.authStatus ?? 0 }))
+    pagination.value.pageCount = Math.ceil(total / pagination.value.pageSize)
   } finally {
     loading.value = false
   }
@@ -432,7 +377,6 @@ const resetSearch = () => {
 
 // 添加用户
 const handleAddUser = () => {
-  console.log('[UserManagement] handleAddUser called')
   // 重置表单
   Object.assign(addUserForm, {
     username: '',
@@ -441,11 +385,8 @@ const handleAddUser = () => {
     phone: '',
     role: 'FARMER'
   })
-  console.log('[UserManagement] addUserForm after reset:', { ...addUserForm })
   // 打开添加用户对话框
   addModalVisible.value = true
-  console.log('[UserManagement] addModalVisible set to:', addModalVisible.value)
-  console.log('[UserManagement] roleOptions:', JSON.stringify(roleOptions.value))
 }
 
 // 编辑用户
@@ -468,9 +409,7 @@ const confirmDelete = async () => {
   if (!deleteTargetUser.value) return
 
   try {
-    console.log('[UserManagement] Deleting user:', deleteTargetUser.value.id)
     const response = await api.delete(`/user/${deleteTargetUser.value.id}`)
-    console.log('[UserManagement] Delete response:', response)
 
     message.success('删除用户成功')
 
@@ -483,8 +422,6 @@ const confirmDelete = async () => {
     // 刷新用户列表
     fetchUsers()
   } catch (error) {
-    console.error('[UserManagement] 删除用户失败:', error)
-    console.error('[UserManagement] Error details:', error.message, error.code, error.response)
     if (error.message) {
       message.error(error.message)
     } else {
@@ -512,12 +449,10 @@ const confirmCertify = async () => {
   if (!certifyTargetUser.value) return
 
   try {
-    console.log('[UserManagement] Certifying user:', certifyTargetUser.value.id)
     // 调用认证API，将authStatus设置为2（已认证）
     const response = await api.put(`/user/${certifyTargetUser.value.id}/auth-status`, {}, {
       params: { authStatus: 2 }
     })
-    console.log('[UserManagement] Certify response:', response)
 
     message.success('用户认证成功')
 
@@ -530,8 +465,6 @@ const confirmCertify = async () => {
     // 刷新用户列表
     fetchUsers()
   } catch (error) {
-    console.error('[UserManagement] 认证用户失败:', error)
-    console.error('[UserManagement] Error details:', error.message, error.code, error.response)
     if (error.message) {
       message.error(error.message)
     } else {
@@ -561,7 +494,6 @@ const handleToggleStatus = async (row) => {
     // 刷新用户列表
     fetchUsers()
   } catch (error) {
-    console.error(`${statusText}用户失败:`, error)
     if (error.message) {
       message.error(error.message)
     } else {
@@ -572,22 +504,16 @@ const handleToggleStatus = async (row) => {
 
 // 保存用户编辑 - 用于 @positive-click 事件
 const handleSaveUser = async () => {
-  console.log('[UserManagement] handleSaveUser called')
   if (!userFormRef.value) {
-    console.log('[UserManagement] ERROR: userFormRef is null')
     message.error('表单引用为空，无法提交')
     return false
   }
 
   try {
-    console.log('[UserManagement] Starting form validation...')
     await userFormRef.value.validate()
-    console.log('[UserManagement] Form validation passed')
 
     // 调用更新用户API
-    console.log('[UserManagement] Calling API with data:', { ...editUserForm })
     const response = await api.put(`/user/${editUserForm.id}`, editUserForm)
-    console.log('[UserManagement] API response:', response)
 
     message.success('用户信息更新成功')
 
@@ -597,8 +523,6 @@ const handleSaveUser = async () => {
     // 返回 true 允许关闭对话框
     return true
   } catch (error) {
-    console.error('[UserManagement] 更新用户失败:', error)
-    console.error('[UserManagement] Error details:', error.message, error.code, error.response)
     if (error.message) {
       message.error(error.message)
     } else {
@@ -611,25 +535,16 @@ const handleSaveUser = async () => {
 
 // 提交添加用户 - 用于 @positive-click 事件
 const handleAddUserSubmit = async () => {
-  console.log('[UserManagement] handleAddUserSubmit called')
-  console.log('[UserManagement] addUserFormRef value:', addUserFormRef.value)
-  console.log('[UserManagement] addUserForm data:', { ...addUserForm })
-
   if (!addUserFormRef.value) {
-    console.log('[UserManagement] ERROR: addUserFormRef is null')
     message.error('表单引用为空，无法提交')
     return false // 返回 false 阻止关闭对话框
   }
 
   try {
-    console.log('[UserManagement] Starting form validation...')
     await addUserFormRef.value.validate()
-    console.log('[UserManagement] Form validation passed')
 
     // 调用添加用户API
-    console.log('[UserManagement] Calling API with data:', { ...addUserForm })
     const response = await api.post('/user', addUserForm)
-    console.log('[UserManagement] API response:', response)
 
     message.success('添加用户成功')
 
@@ -639,8 +554,6 @@ const handleAddUserSubmit = async () => {
     // 返回 true 允许关闭对话框
     return true
   } catch (error) {
-    console.error('[UserManagement] 添加用户失败:', error)
-    console.error('[UserManagement] Error details:', error.message, error.code, error.response)
     if (error.message) {
       message.error(error.message)
     } else {
