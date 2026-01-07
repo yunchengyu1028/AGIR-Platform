@@ -12,11 +12,6 @@
         <n-gi v-for="expert in experts" :key="expert.id">
           <n-card hoverable class="expert-card">
             <div class="expert-header">
-              <n-avatar 
-                :size="80" 
-                :src="expert.avatar"
-                :fallback-src="'https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg'"
-              />
               <div class="expert-info">
                 <h3>{{ expert.name }}</h3>
                 <p class="expert-title">{{ expert.title }}</p>
@@ -63,14 +58,9 @@
             </div>
             
             <template #action>
-              <n-space>
-                <n-button type="primary" @click="handleAppointment(expert)">
-                  预约咨询
-                </n-button>
-                <n-button @click="handleViewProfile(expert)">
-                  查看详情
-                </n-button>
-              </n-space>
+              <n-button type="primary" @click="handleAppointment(expert)">
+                预约咨询
+              </n-button>
             </template>
           </n-card>
         </n-gi>
@@ -85,19 +75,20 @@
       
       <n-form ref="appointmentFormRef" :model="appointmentForm" :rules="appointmentRules">
         <n-form-item label="服务类型" path="serviceType">
-          <n-select 
+          <n-select
             v-model:value="appointmentForm.serviceType"
             :options="serviceOptions"
             placeholder="请选择服务类型"
           />
         </n-form-item>
-        
+
         <n-form-item label="预约时间" path="appointmentTime">
-          <n-date-picker 
+          <n-date-picker
             v-model:value="appointmentForm.appointmentTime"
             type="datetime"
             placeholder="请选择预约时间"
             :is-date-disabled="isDateDisabled"
+            @update:value="handleDateChange"
           />
         </n-form-item>
         
@@ -142,71 +133,19 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useMessage } from 'naive-ui'
+import { expertApi } from '@/api/expert'
+import { useUserStore } from '@/stores/user'
 
 const message = useMessage()
+const userStore = useUserStore()
 
-const experts = ref([
-  {
-    id: 1,
-    name: '张教授',
-    title: '农业技术推广研究员',
-    avatar: 'https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg',
-    rating: 4.9,
-    reviewCount: 156,
-    specialties: ['水稻病虫害', '玉米种植', '土壤改良'],
-    experience: '从事农业技术推广工作20余年，擅长水稻、玉米等主要粮食作物的病虫害防治',
-    services: [
-      { name: '在线咨询', price: 50 },
-      { name: '现场指导', price: 200 }
-    ]
-  },
-  {
-    id: 2,
-    name: '李专家',
-    title: '植物保护高级工程师',
-    avatar: 'https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg',
-    rating: 4.8,
-    reviewCount: 89,
-    specialties: ['蔬菜病虫害', '有机种植', '生物防治'],
-    experience: '专注于蔬菜病虫害防治研究15年，倡导绿色防控技术',
-    services: [
-      { name: '在线咨询', price: 60 },
-      { name: '现场指导', price: 250 }
-    ]
-  },
-  {
-    id: 3,
-    name: '王老师',
-    title: '果树栽培专家',
-    avatar: 'https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg',
-    rating: 4.7,
-    reviewCount: 203,
-    specialties: ['果树病虫害', '果园管理', '品种改良'],
-    experience: '果树栽培技术专家，指导果农科学种植，提高果品质量',
-    services: [
-      { name: '在线咨询', price: 80 },
-      { name: '现场指导', price: 300 }
-    ]
-  },
-  {
-    id: 4,
-    name: '陈工程师',
-    title: '农业机械化专家',
-    avatar: 'https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg',
-    rating: 4.6,
-    reviewCount: 67,
-    specialties: ['农机操作', '设备维护', '智能农业'],
-    experience: '农业机械化推广专家，帮助农户提高生产效率',
-    services: [
-      { name: '在线咨询', price: 40 },
-      { name: '现场指导', price: 180 }
-    ]
-  }
-])
+const experts = ref([])
+const loading = ref(false)
 
 const showAppointmentModal = ref(false)
 const selectedExpert = ref(null)
 const submitting = ref(false)
+const appointmentFormRef = ref(null)
 
 const appointmentForm = ref({
   serviceType: null,
@@ -218,16 +157,59 @@ const appointmentForm = ref({
 
 const appointmentRules = {
   serviceType: { required: true, message: '请选择服务类型', trigger: 'change' },
-  appointmentTime: { required: true, message: '请选择预约时间', trigger: 'change' },
+  appointmentTime: {
+    required: true,
+    message: '请选择预约时间',
+    trigger: ['change', 'blur'],
+    validator: (rule, value) => {
+      console.log('校验器被调用，value:', value, 'type:', typeof value)
+      if (!value) {
+        return new Error('请选择预约时间')
+      }
+      return true
+    }
+  },
   phone: { required: true, message: '请输入联系电话', trigger: 'blur' },
   address: { required: true, message: '请输入服务地址', trigger: 'blur' },
   description: { required: true, message: '请描述遇到的问题', trigger: 'blur' }
 }
 
 const serviceOptions = [
-  { label: '在线咨询', value: 'online' },
-  { label: '现场指导', value: 'onsite' }
+  { label: '在线咨询', value: 'CONSULT' },
+  { label: '现场指导', value: 'EMERGENCY' }
 ]
+
+const loadExperts = async () => {
+  loading.value = true
+  try {
+    const res = await expertApi.getExpertList()
+    console.log('专家列表数据:', res.data)
+
+    experts.value = res.data.map(user => ({
+      id: user.id,
+      name: user.nickname || user.username,
+      title: '农业专家',
+      avatar: user.avatar || 'https://07akioni.oss-cn-beijing.aliyuncs.com/07akioni.jpeg',
+      rating: 4.5,
+      reviewCount: 0,
+      specialties: ['农业咨询', '技术指导'],
+      experience: user.authMaterials || '专业农业专家',
+      services: [
+        { name: '在线咨询', price: 50 },
+        { name: '现场指导', price: 200 }
+      ]
+    }))
+  } catch (error) {
+    console.error('获取专家列表失败:', error)
+    message.error('获取专家列表失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(() => {
+  loadExperts()
+})
 
 const handleAppointment = (expert) => {
   selectedExpert.value = expert
@@ -242,21 +224,64 @@ const handleAppointment = (expert) => {
   }
 }
 
-const handleViewProfile = (expert) => {
-  message.info(`查看 ${expert.name} 的详细资料`)
+const handleDateChange = (value) => {
+  console.log('预约时间变化:', value)
+  console.log('预约时间类型:', typeof value)
+  appointmentForm.value.appointmentTime = value
+  console.log('表单中的预约时间:', appointmentForm.value.appointmentTime)
 }
 
 const handleSubmitAppointment = async () => {
-  submitting.value = true
-  
+  if (!userStore.user?.id) {
+    message.error('请先登录')
+    return
+  }
+
+  console.log('表单数据:', appointmentForm.value)
+  console.log('预约时间:', appointmentForm.value.appointmentTime)
+  console.log('预约时间类型:', typeof appointmentForm.value.appointmentTime)
+
+  // 手动触发表单校验
   try {
-    // 模拟提交预约
-    await new Promise(resolve => setTimeout(resolve, 1500))
-    
+    await appointmentFormRef.value?.validate()
+  } catch (error) {
+    console.log('表单校验失败:', error)
+    return
+  }
+
+  submitting.value = true
+
+  try {
+    console.log('提交预约数据:', {
+      expertId: selectedExpert.value.id,
+      userId: userStore.user.id,
+      serviceType: appointmentForm.value.serviceType,
+      appointmentTime: appointmentForm.value.appointmentTime,
+      phone: appointmentForm.value.phone,
+      address: appointmentForm.value.address,
+      description: appointmentForm.value.description
+    })
+
+    const res = await expertApi.createAppointment({
+      expert: {
+        id: selectedExpert.value.id
+      },
+      user: {
+        id: userStore.user.id
+      },
+      serviceType: appointmentForm.value.serviceType,
+      appointmentTime: appointmentForm.value.appointmentTime,
+      contactPhone: appointmentForm.value.phone,
+      address: appointmentForm.value.address,
+      problemDesc: appointmentForm.value.description
+    })
+
+    console.log('预约提交成功:', res.data)
     message.success('预约提交成功，专家将在24小时内联系您')
     showAppointmentModal.value = false
   } catch (error) {
-    message.error('预约提交失败，请重试')
+    console.error('预约提交失败:', error)
+    message.error('预约提交失败：' + (error.message || '请重试'))
   } finally {
     submitting.value = false
   }
