@@ -2,7 +2,7 @@ import api from './index'
 
 export const productApi = {
   // 商品列表
-  getProductList: () => api.get('/products'),
+  getProductList: (params) => api.get('/products', { params }),
 
   // 商品详情
   getProductDetail: (id) => api.get(`/products/${id}`),
@@ -12,6 +12,18 @@ export const productApi = {
 
   // 提货点列表
   getPickupPoints: () => api.get('/products/pickup-points'),
+
+  // 添加商品
+  addProduct: (data) => api.post('/products', data),
+
+  // 更新商品
+  updateProduct: (id, data) => api.put(`/products/${id}`, data),
+
+  // 删除商品
+  deleteProduct: (id) => api.delete(`/products/${id}`),
+
+  // 更新商品状态
+  updateProductStatus: (id, status) => api.put(`/products/${id}/status`, {}, { params: { status } }),
 
   // 订单列表
   getOrderList: (userId) => api.get('/orders', { params: { userId } }),

@@ -16,10 +16,18 @@ export const useProductStore = defineStore('product', () => {
   const fetchProductList = async (params = {}) => {
     loading.value = true
     error.value = null
-    
+
     try {
       const res = await productApi.getProductList(params)
-      products.value = Array.isArray(res.data || res) ? (res.data || res) : []
+
+      if (res.data && res.data.list) {
+        products.value = res.data.list || []
+      } else if (Array.isArray(res.data || res)) {
+        products.value = res.data || res || []
+      } else {
+        products.value = []
+      }
+
       return products.value
     } catch (err) {
       error.value = err?.response?.data?.message || '获取商品列表失败'

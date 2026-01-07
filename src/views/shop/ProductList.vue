@@ -10,23 +10,35 @@
       <!-- 分类筛选 -->
       <n-card>
         <n-space>
-          <n-button 
+          <n-button
             :type="selectedCategory === null ? 'primary' : 'default'"
             @click="handleCategoryChange(null)"
           >
             全部商品
           </n-button>
-          <n-button 
+          <n-button
             :type="selectedCategory === 'PESTICIDE' ? 'primary' : 'default'"
             @click="handleCategoryChange('PESTICIDE')"
           >
             农药
           </n-button>
-          <n-button 
+          <n-button
             :type="selectedCategory === 'FERTILIZER' ? 'primary' : 'default'"
             @click="handleCategoryChange('FERTILIZER')"
           >
             肥料
+          </n-button>
+          <n-button
+            :type="selectedCategory === 'TOOL' ? 'primary' : 'default'"
+            @click="handleCategoryChange('TOOL')"
+          >
+            工具
+          </n-button>
+          <n-button
+            :type="selectedCategory === 'SEED' ? 'primary' : 'default'"
+            @click="handleCategoryChange('SEED')"
+          >
+            种子
           </n-button>
         </n-space>
       </n-card>
@@ -36,54 +48,44 @@
         <n-grid :cols="3" :x-gap="16" :y-gap="16" responsive="screen">
           <n-gi v-for="product in productStore.products" :key="product.id">
             <n-card hoverable class="product-card">
-              <div class="product-image">
-                <n-image 
-                  :src="product.image" 
-                  :alt="product.name"
-                  width="100%"
-                  height="200"
-                  object-fit="cover"
-                />
-                <div class="product-tags">
-                  <n-tag 
-                    v-for="tag in product.tags" 
-                    :key="tag" 
-                    size="small" 
-                    type="success"
-                  >
-                    {{ tag }}
-                  </n-tag>
-                </div>
+              <div class="product-tags">
+                <n-tag
+                  :key="product.category"
+                  size="small"
+                  type="success"
+                >
+                  {{ getCategoryLabel(product.category) }}
+                </n-tag>
               </div>
-              
+
               <div class="product-info">
                 <h3 class="product-name">{{ product.name }}</h3>
-                <p class="product-description">{{ product.description }}</p>
-                <p class="product-spec">规格：{{ product.specification }}</p>
-                
+                <p class="product-description">{{ product.description || '暂无描述' }}</p>
+
                 <div class="product-price">
                   <span class="current-price">￥{{ (Number(product.price) || 0).toFixed(2) }}</span>
-                  <span v-if="(Number(product.originalPrice) || 0) > (Number(product.price) || 0)" class="original-price">
-                    ￥{{ (Number(product.originalPrice) || 0).toFixed(2) }}
+                  <span v-if="product.pointsPrice > 0" class="points-price">
+                    {{ product.pointsPrice }} 积分
                   </span>
                 </div>
-                
+
                 <div class="product-stats">
                   <n-space>
-                    <span>销量: {{ product.sales }}</span>
-                    <n-rate :value="product.rating" readonly size="small" />
-                    <span>{{ product.rating }}</span>
+                    <span>库存: {{ product.stock }}</span>
+                    <span :class="{ 'in-stock': product.stock > 0, 'out-of-stock': product.stock <= 0 }">
+                      {{ product.stock > 0 ? '有货' : '缺货' }}
+                    </span>
                   </n-space>
                 </div>
-                
+
                 <div class="product-actions">
-                  <n-button 
-                    type="primary" 
-                    block 
-                    @click="handleAddToCart(product)"
+                  <n-button
+                    type="primary"
+                    block
+                    @click="handleBuyProduct(product)"
                     :disabled="product.stock <= 0"
                   >
-                    {{ product.stock > 0 ? '加入购物车' : '缺货' }}
+                    {{ product.stock > 0 ? '购买' : '缺货' }}
                   </n-button>
                 </div>
               </div>
@@ -93,90 +95,109 @@
       </n-spin>
 
       <!-- 空状态 -->
-      <n-empty v-if="!productStore.loading && productStore.products.length === 0" 
+      <n-empty v-if="!productStore.loading && productStore.products.length === 0"
                description="暂无商品" />
     </n-space>
 
-    <!-- 购物车悬浮按钮 -->
-      <n-back-top :right="80" :bottom="80">
-        <n-badge :value="productStore.cartItemCount" :max="99">
-          <n-button circle size="large" type="primary" @click="showCart = true">
-            <template #icon>
-              <n-icon><CartIcon /></n-icon>
-            </template>
-          </n-button>
-        </n-badge>
-      </n-back-top>
-
-    <!-- 购物车抽屉 -->
-    <n-drawer v-model:show="showCart" width="400" placement="right">
-      <n-drawer-content title="购物车" closable>
-        <div v-if="productStore.cart.length === 0" class="empty-cart">
-          <n-empty description="购物车为空" />
-        </div>
-        
-        <div v-else>
-          <n-list>
-            <n-list-item v-for="item in productStore.cart" :key="item.id">
-              <div class="cart-item">
-                <div class="cart-item-info">
-                  <h4>{{ item.name }}</h4>
-                  <p class="cart-item-price">￥{{ item.price.toFixed(2) }}</p>
-                </div>
-                <div class="cart-item-controls">
-                  <n-input-number 
-                    v-model:value="item.quantity" 
-                    :min="1" 
-                    size="small"
-                    @update:value="(value) => productStore.updateCartQuantity(item.id, value)"
-                  />
-                  <n-button 
-                    size="small" 
-                    type="error" 
-                    @click="productStore.removeFromCart(item.id)"
-                  >
-                    删除
-                  </n-button>
-                </div>
-              </div>
-            </n-list-item>
-          </n-list>
-          
-          <n-divider />
-          
-          <div class="cart-total">
-            <h3>总计：￥{{ productStore.cartTotal.toFixed(2) }}</h3>
-            <n-button type="primary" block size="large" @click="handleCheckout">
-              去结算
-            </n-button>
-          </div>
-        </div>
-      </n-drawer-content>
-    </n-drawer>
+    <!-- 选择提货点对话框 -->
+    <n-modal
+      v-model:show="showPickupModal"
+      title="选择提货点"
+      preset="dialog"
+      :close-on-esc="false"
+      :close-on-click-modal="false"
+      @positive-click="confirmPickup"
+      @negative-click="showPickupModal = false"
+      positive-text="确认"
+      negative-text="取消"
+    >
+      <div class="pickup-info">
+        <p>您选择了商品：<strong>{{ selectedProduct?.name }}</strong></p>
+        <p>价格：<strong>￥{{ (Number(selectedProduct?.price) || 0).toFixed(2) }}</strong></p>
+      </div>
+      <n-divider />
+      <n-form ref="pickupFormRef" :model="pickupForm" :rules="pickupFormRules">
+        <n-form-item label="选择提货点" path="pickupPointId">
+          <n-select
+            v-model:value="pickupForm.pickupPointId"
+            placeholder="请选择提货点"
+            :options="pickupPointOptions"
+            :loading="loadingPickupPoints"
+          />
+        </n-form-item>
+      </n-form>
+    </n-modal>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { useProductStore } from '@/stores/product'
 import { useMessage } from 'naive-ui'
-import { CartOutline as CartIcon } from '@vicons/ionicons5'
 
 const productStore = useProductStore()
 const message = useMessage()
 
 const selectedCategory = ref(null)
-const showCart = ref(false)
+const showPickupModal = ref(false)
+const selectedProduct = ref(null)
+const pickupFormRef = ref(null)
+const loadingPickupPoints = ref(false)
+const pickupPointOptions = ref([])
+
+const pickupForm = reactive({
+  pickupPointId: null,
+})
+
+const pickupFormRules = {
+  pickupPointId: [
+    { required: true, message: '请选择提货点', trigger: 'change' },
+  ],
+}
+
+const categoryMap = {
+  PESTICIDE: '农药',
+  FERTILIZER: '肥料',
+  TOOL: '工具',
+  SEED: '种子',
+}
+
+const getCategoryLabel = (category) => {
+  return categoryMap[category] || category
+}
 
 onMounted(() => {
   loadProducts()
+  loadPickupPoints()
 })
 
 const loadProducts = async () => {
   try {
-    await productStore.fetchProductList(selectedCategory.value)
+    const params = {
+      page: 1,
+      pageSize: 100,
+    }
+    if (selectedCategory.value) {
+      params.category = selectedCategory.value
+    }
+    await productStore.fetchProductList(params)
   } catch (error) {
     message.error('加载商品失败')
+  }
+}
+
+const loadPickupPoints = async () => {
+  loadingPickupPoints.value = true
+  try {
+    await productStore.fetchPickupPoints()
+    pickupPointOptions.value = (productStore.pickupPoints || []).map((point) => ({
+      label: point.name,
+      value: point.id,
+    }))
+  } catch (error) {
+    message.error('加载提货点失败')
+  } finally {
+    loadingPickupPoints.value = false
   }
 }
 
@@ -185,14 +206,47 @@ const handleCategoryChange = async (category) => {
   await loadProducts()
 }
 
-const handleAddToCart = (product) => {
-  productStore.addToCart(product, 1)
-  message.success(`${product.name} 已加入购物车`)
+const handleBuyProduct = (product) => {
+  if (product.stock <= 0) {
+    message.warning('该商品已缺货')
+    return
+  }
+  selectedProduct.value = product
+  pickupForm.pickupPointId = null
+  showPickupModal.value = true
 }
 
-const handleCheckout = () => {
-  showCart.value = false
-  message.info('结算功能开发中，敬请期待')
+const confirmPickup = async () => {
+  if (!pickupFormRef.value) {
+    message.error('表单引用为空，无法提交')
+    return false
+  }
+
+  try {
+    await pickupFormRef.value.validate()
+
+    const pickupPoint = pickupPointOptions.value.find((p) => p.value === pickupForm.pickupPointId)
+    if (!pickupPoint) {
+      message.error('请选择提货点')
+      return false
+    }
+
+    message.success(
+      `购买成功！\n商品：${selectedProduct.value.name}\n价格：￥${Number(selectedProduct.value.price).toFixed(2)}\n提货点：${pickupPoint.label}\n\n请到提货点现场付款后提货`,
+      { duration: 5000 },
+    )
+
+    showPickupModal.value = false
+    return true
+  } catch (error) {
+    console.error('确认提货失败:', error)
+    if (error.message) {
+      message.error(error.message)
+    } else {
+      message.error('确认失败')
+    }
+    return false
+  }
 }
 </script>
 
@@ -222,11 +276,6 @@ const handleCheckout = () => {
   height: 100%;
   display: flex;
   flex-direction: column;
-}
-
-.product-image {
-  position: relative;
-  margin-bottom: 16px;
 }
 
 .product-tags {
@@ -259,12 +308,6 @@ const handleCheckout = () => {
   flex: 1;
 }
 
-.product-spec {
-  color: #999;
-  font-size: 12px;
-  margin-bottom: 12px;
-}
-
 .product-price {
   margin-bottom: 8px;
 }
@@ -275,10 +318,9 @@ const handleCheckout = () => {
   color: #18a058;
 }
 
-.original-price {
+.points-price {
   font-size: 14px;
-  color: #999;
-  text-decoration: line-through;
+  color: #f0a020;
   margin-left: 8px;
 }
 
@@ -288,47 +330,31 @@ const handleCheckout = () => {
   color: #666;
 }
 
+.in-stock {
+  color: #18a058;
+  font-weight: 600;
+}
+
+.out-of-stock {
+  color: #d03050;
+  font-weight: 600;
+}
+
 .product-actions {
   margin-top: auto;
 }
 
-.cart-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-}
-
-.cart-item-info h4 {
-  margin: 0 0 4px 0;
-  font-size: 14px;
-}
-
-.cart-item-price {
-  color: #18a058;
-  font-weight: 600;
-  margin: 0;
-}
-
-.cart-item-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.cart-total {
-  text-align: center;
+.pickup-info {
   padding: 16px 0;
 }
 
-.cart-total h3 {
-  color: #18a058;
-  margin-bottom: 16px;
+.pickup-info p {
+  margin: 8px 0;
+  font-size: 14px;
 }
 
-.empty-cart {
-  text-align: center;
-  padding: 40px 0;
+.pickup-info strong {
+  color: #18a058;
 }
 
 @media (max-width: 768px) {
