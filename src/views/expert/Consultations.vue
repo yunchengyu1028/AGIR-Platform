@@ -2,14 +2,7 @@
   <div class="consultations-management">
     <h1>咨询管理</h1>
     <div class="consultation-actions">
-      <n-select v-model:value="status" placeholder="筛选状态" style="width: 150px;" @update:value="handleStatusChange">
-        <n-option label="全部" value=""></n-option>
-        <n-option label="待处理" value="PENDING"></n-option>
-        <n-option label="已确认" value="CONFIRMED"></n-option>
-        <n-option label="已完成" value="COMPLETED"></n-option>
-        <n-option label="已取消" value="CANCELLED"></n-option>
-      </n-select>
-      <n-input v-model:value="searchKeyword" placeholder="搜索咨询" style="width: 300px; margin-left: 20px;" @keyup.enter="handleSearch"></n-input>
+      <n-input v-model:value="searchKeyword" placeholder="搜索咨询" style="width: 300px;" @keyup.enter="handleSearch"></n-input>
       <n-button type="info" style="margin-left: 10px" @click="handleSearch">搜索</n-button>
       <n-button type="default" style="margin-left: 10px" @click="resetSearch">重置</n-button>
     </div>
@@ -46,7 +39,6 @@ const userStore = useUserStore()
 
 const consultations = ref([])
 const loading = ref(false)
-const status = ref('')
 const searchKeyword = ref('')
 
 const columns = ref([
@@ -96,7 +88,6 @@ const loadConsultations = async () => {
     const params = {
       page: pagination.value.page,
       pageSize: pagination.value.pageSize,
-      status: status.value || undefined,
       keyword: searchKeyword.value || undefined
     }
     
@@ -134,18 +125,12 @@ const handlePageSizeChange = (pageSize) => {
   loadConsultations()
 }
 
-const handleStatusChange = () => {
-  pagination.value.page = 1
-  loadConsultations()
-}
-
 const handleSearch = () => {
   pagination.value.page = 1
   loadConsultations()
 }
 
 const resetSearch = () => {
-  status.value = ''
   searchKeyword.value = ''
   pagination.value.page = 1
   loadConsultations()
