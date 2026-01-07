@@ -26,7 +26,11 @@ const userStore = useUserStore()
 onMounted(() => {
   // 检查用户登录状态
   if (userStore.token) {
-    // 可以在这里验证token有效性
+    // 从 localStorage 恢复用户信息
+    userStore.restoreUser()
+
+    // 自动获取用户信息
+    userStore.getProfile()
   }
 })
 </script>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>选择提货点</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    }
+    #map {
+      width: 100%;
+      height: 100%;
+    }
+    #loading {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: white;
+      padding: 20px 40px;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+      z-index: 9999;
+      font-size: 16px;
+    }
+    #error {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: #ff4d4f;
+      color: white;
+      padding: 20px 40px;
+      border-radius: 8px;
+      z-index: 9999;
+      text-align: center;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div id="loading">正在加载地图...</div>
+  <div id="map"></div>
+
+  <script type="text/javascript" src="https://webapi.amap.com/maps?v=2.0&key=bc5cd5645363c022608dedcc75ede8c8&plugin=AMap.Scale,AMap.ToolBar,AMap.ControlBar"></script>
+  <script type="text/javascript">
+    console.log('高德地图 API 脚本已加载')
+
+    window._AMapSecurityConfig = {
+      securityJsCode: '0b6eac4a648756a17fd041aaa5b38ea6',
+    }
+
+    function initMap() {
+      console.log('开始初始化地图，AMap 对象:', typeof AMap)
+
+      if (typeof AMap === 'undefined') {
+        console.error('AMap 对象未定义，等待加载...')
+        setTimeout(initMap, 500)
+        return
+      }
+
+      console.log('AMap 对象已就绪，开始初始化地图')
+
+      try {
+        const loadingEl = document.getElementById('loading')
+        if (loadingEl) {
+          loadingEl.style.display = 'none'
+        }
+
+        const map = new AMap.Map('map', {
+          zoom: 12,
+          center: [116.397428, 39.90923],
+          mapStyle: 'amap://styles/normal',
+          viewMode: '2D',
+        })
+
+        console.log('地图初始化成功')
+
+        let selectedMarker = null
+
+        map.on('click', function(e) {
+          console.log('地图点击事件', e)
+
+          const lnglat = e.lnglat
+          const lng = lnglat.getLng()
+          const lat = lnglat.getLat()
+
+          console.log('点击位置:', lng, lat)
+
+          if (selectedMarker) {
+            map.remove(selectedMarker)
+          }
+
+          const marker = new AMap.Marker({
+            position: [lng, lat],
+            map: map,
+            icon: new AMap.Icon({
+              image: 'https://webapi.amap.com/theme/v1.3/markers/n/mark_b.png',
+              size: new AMap.Size(32, 32),
+              imageSize: new AMap.Size(32, 32),
+            }),
+            title: '已选择',
+          })
+
+          selectedMarker = marker
+
+          map.panTo([lng, lat])
+
+          window.parent.postMessage({
+            type: 'mapClick',
+            lng: lng,
+            lat: lat,
+            name: '提货点',
+            address: '点击位置',
+          }, '*')
+
+          console.log('已发送位置信息到父页面')
+        })
+
+        const scale = new AMap.Scale()
+        map.addControl(scale)
+
+        const toolBar = new AMap.ToolBar({
+          position: {
+            top: '110px',
+            right: '40px'
+          }
+        })
+        map.addControl(toolBar)
+
+        console.log('地图控件添加完成')
+
+      } catch (error) {
+        console.error('地图初始化失败:', error)
+        showError('地图初始化失败: ' + error.message)
+      }
+    }
+
+    function showError(message) {
+      const loadingEl = document.getElementById('loading')
+      if (loadingEl) {
+        loadingEl.style.display = 'none'
+      }
+
+      const errorEl = document.getElementById('error')
+      if (!errorEl) {
+        const div = document.createElement('div')
+        div.id = 'error'
+        div.textContent = message
+        document.body.appendChild(div)
+      }
+    }
+
+    console.log('等待 AMap 对象加载...')
+    setTimeout(initMap, 100)
+  </script>
+</body>
+</html>

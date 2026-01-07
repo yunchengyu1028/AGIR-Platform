@@ -103,57 +103,84 @@
     <n-modal
       v-model:show="showPickupModal"
       title="选择提货点"
-      preset="dialog"
-      :close-on-esc="false"
-      :close-on-click-modal="false"
-      @positive-click="confirmPickup"
-      @negative-click="showPickupModal = false"
-      positive-text="确认"
-      negative-text="取消"
+      preset="card"
+      style="width: 800px"
     >
       <div class="pickup-info">
         <p>您选择了商品：<strong>{{ selectedProduct?.name }}</strong></p>
         <p>价格：<strong>￥{{ (Number(selectedProduct?.price) || 0).toFixed(2) }}</strong></p>
       </div>
       <n-divider />
-      <n-form ref="pickupFormRef" :model="pickupForm" :rules="pickupFormRules">
-        <n-form-item label="选择提货点" path="pickupPointId">
-          <n-select
-            v-model:value="pickupForm.pickupPointId"
-            placeholder="请选择提货点"
-            :options="pickupPointOptions"
-            :loading="loadingPickupPoints"
-          />
-        </n-form-item>
-      </n-form>
+
+      <div class="map-container">
+        <div class="map-wrapper">
+          <iframe
+            :src="mapUrl"
+            class="amap-iframe"
+            frameborder="0"
+            scrolling="no"
+          ></iframe>
+        </div>
+        <div class="map-instructions">
+          <h4>操作说明：</h4>
+          <ol>
+            <li>在地图上点击任意位置选择提货点</li>
+            <li>点击后会显示该位置的地址信息</li>
+            <li>选择提货日期</li>
+            <li>确认无误后点击"确认选择"</li>
+          </ol>
+          <div v-if="selectedLocation" class="selected-location-info">
+            <n-divider />
+            <p><strong>已选择位置：</strong></p>
+            <p>经度：{{ selectedLocation.lng }}</p>
+            <p>纬度：{{ selectedLocation.lat }}</p>
+            <p>地址：{{ selectedLocation.address || '待获取' }}</p>
+            <n-divider />
+            <p><strong>选择提货日期：</strong></p>
+            <n-date-picker
+              v-model:value="pickupDate"
+              type="date"
+              placeholder="请选择提货日期"
+              :disabled-date="isDateDisabled"
+              style="width: 100%"
+            />
+          </div>
+        </div>
+      </div>
+
+      <template #footer>
+        <div class="modal-footer">
+          <n-button @click="showPickupModal = false">取消</n-button>
+          <n-button
+            type="primary"
+            :disabled="!selectedLocation"
+            @click="confirmPickup"
+          >
+            确认选择
+          </n-button>
+        </div>
+      </template>
     </n-modal>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted, computed } from 'vue'
 import { useProductStore } from '@/stores/product'
+import { useUserStore } from '@/stores/user'
 import { useMessage } from 'naive-ui'
+import { productApi } from '@/api/product'
 
 const productStore = useProductStore()
+const userStore = useUserStore()
 const message = useMessage()
 
 const selectedCategory = ref(null)
 const showPickupModal = ref(false)
 const selectedProduct = ref(null)
-const pickupFormRef = ref(null)
-const loadingPickupPoints = ref(false)
-const pickupPointOptions = ref([])
-
-const pickupForm = reactive({
-  pickupPointId: null,
-})
-
-const pickupFormRules = {
-  pickupPointId: [
-    { required: true, message: '请选择提货点', trigger: 'change' },
-  ],
-}
+const selectedLocation = ref(null)
+const pickupDate = ref(null)
+const mapIframe = ref(null)
 
 const categoryMap = {
   PESTICIDE: '农药',
@@ -166,10 +193,25 @@ const getCategoryLabel = (category) => {
   return categoryMap[category] || category
 }
 
+const mapUrl = computed(() => {
+  return `/map.html`
+})
+
 onMounted(() => {
   loadProducts()
-  loadPickupPoints()
+  window.addEventListener('message', handleMapMessage)
 })
+
+onUnmounted(() => {
+  window.removeEventListener('message', handleMapMessage)
+})
+
+const handleMapMessage = (event) => {
+  if (event.data && event.data.type === 'mapClick') {
+    const { lng, lat, name, address } = event.data
+    handleMapClick(lng, lat, name, address)
+  }
+}
 
 const loadProducts = async () => {
   try {
@@ -186,21 +228,6 @@ const loadProducts = async () => {
   }
 }
 
-const loadPickupPoints = async () => {
-  loadingPickupPoints.value = true
-  try {
-    await productStore.fetchPickupPoints()
-    pickupPointOptions.value = (productStore.pickupPoints || []).map((point) => ({
-      label: point.name,
-      value: point.id,
-    }))
-  } catch (error) {
-    message.error('加载提货点失败')
-  } finally {
-    loadingPickupPoints.value = false
-  }
-}
-
 const handleCategoryChange = async (category) => {
   selectedCategory.value = category
   await loadProducts()
@@ -212,39 +239,109 @@ const handleBuyProduct = (product) => {
     return
   }
   selectedProduct.value = product
-  pickupForm.pickupPointId = null
+  selectedLocation.value = null
+  pickupDate.value = null
   showPickupModal.value = true
 }
 
+const handleMapClick = (lng, lat, name, address) => {
+  selectedLocation.value = {
+    lng: lng.toFixed(6),
+    lat: lat.toFixed(6),
+    address: address || name || '未知地址',
+  }
+}
+
+const isDateDisabled = (current) => {
+  if (!current) return true
+
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+
+  const currentDate = new Date(current)
+  currentDate.setHours(0, 0, 0, 0)
+
+  return currentDate.getTime() < today.getTime()
+}
+
 const confirmPickup = async () => {
-  if (!pickupFormRef.value) {
-    message.error('表单引用为空，无法提交')
+  console.log('confirmPickup 被调用')
+  console.log('selectedLocation:', selectedLocation.value)
+  console.log('pickupDate:', pickupDate.value)
+  console.log('userStore.user:', userStore.user)
+  console.log('userStore.user?.id:', userStore.user?.id)
+
+  if (!selectedLocation.value) {
+    message.error('请在地图上选择提货点位置')
+    return false
+  }
+
+  if (!pickupDate.value) {
+    message.error('请选择提货日期')
+    return false
+  }
+
+  if (!userStore.user?.id) {
+    console.log('用户未登录，userStore.user:', userStore.user)
+    message.error('请先登录')
     return false
   }
 
   try {
-    await pickupFormRef.value.validate()
+    console.log('开始创建订单')
+    console.log('pickupDate.value:', pickupDate.value)
+    console.log('pickupDate.value 类型:', typeof pickupDate.value)
+    console.log('pickupDate.value 是否为 Date:', pickupDate.value instanceof Date)
 
-    const pickupPoint = pickupPointOptions.value.find((p) => p.value === pickupForm.pickupPointId)
-    if (!pickupPoint) {
-      message.error('请选择提货点')
-      return false
+    let pickupTime = pickupDate.value
+    if (typeof pickupDate.value === 'number') {
+      console.log('pickupDate 是时间戳，转换为 Date')
+      pickupTime = new Date(pickupDate.value)
     }
 
+    const dateStr = pickupTime instanceof Date
+      ? pickupTime.toLocaleDateString('zh-CN', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        })
+      : new Date(pickupTime).toLocaleDateString('zh-CN', {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        })
+
+    console.log('格式化后的日期:', dateStr)
+    console.log('pickupTime:', pickupTime)
+
+    const orderData = {
+      user: {
+        id: userStore.user.id,
+      },
+      totalAmount: selectedProduct.value.price,
+      pickupTime: pickupTime,
+      pickupAddress: selectedLocation.value.address,
+      longitude: Number(selectedLocation.value.lng),
+      latitude: Number(selectedLocation.value.lat),
+      productId: selectedProduct.value.id,
+      productName: selectedProduct.value.name,
+      productPrice: selectedProduct.value.price,
+      productQuantity: 1,
+      productSubtotal: selectedProduct.value.price,
+    }
+
+    const res = await productApi.createOrder(orderData)
+
     message.success(
-      `购买成功！\n商品：${selectedProduct.value.name}\n价格：￥${Number(selectedProduct.value.price).toFixed(2)}\n提货点：${pickupPoint.label}\n\n请到提货点现场付款后提货`,
+      `订单创建成功！\n订单号：${res.data.orderNo || '待生成'}\n商品：${selectedProduct.value.name}\n价格：￥${Number(selectedProduct.value.price).toFixed(2)}\n提货点：${selectedLocation.value.address}\n提货日期：${dateStr}\n\n请到提货点现场付款后提货`,
       { duration: 5000 },
     )
 
     showPickupModal.value = false
     return true
   } catch (error) {
-    console.error('确认提货失败:', error)
-    if (error.message) {
-      message.error(error.message)
-    } else {
-      message.error('确认失败')
-    }
+    console.error('创建订单失败:', error)
+    message.error('创建订单失败：' + (error.message || '未知错误'))
     return false
   }
 }
@@ -357,9 +454,77 @@ const confirmPickup = async () => {
   color: #18a058;
 }
 
+.map-container {
+  display: flex;
+  gap: 16px;
+}
+
+.map-wrapper {
+  flex: 1;
+  min-height: 400px;
+}
+
+.amap-iframe {
+  width: 100%;
+  height: 100%;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+}
+
+.map-instructions {
+  flex: 1;
+  max-width: 300px;
+}
+
+.map-instructions h4 {
+  margin: 0 0 12px 0;
+  font-size: 16px;
+  color: #333;
+}
+
+.map-instructions ol {
+  margin: 0;
+  padding-left: 20px;
+  color: #666;
+  line-height: 1.6;
+}
+
+.map-instructions li {
+  margin: 8px 0;
+}
+
+.selected-location-info {
+  background: #f0f9ff;
+  padding: 16px;
+  border-radius: 8px;
+  margin-top: 16px;
+}
+
+.selected-location-info p {
+  margin: 4px 0;
+  font-size: 14px;
+}
+
+.selected-location-info .n-date-picker {
+  margin-top: 12px;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 16px;
+}
+
 @media (max-width: 768px) {
   .n-grid {
     grid-template-columns: repeat(1, 1fr) !important;
+  }
+  .map-container {
+    flex-direction: column;
+  }
+  .map-instructions {
+    max-width: 100%;
   }
 }
 
