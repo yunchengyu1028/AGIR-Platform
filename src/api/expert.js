@@ -11,7 +11,7 @@ export const expertApi = {
   createAppointment: (data) => api.post('/appointments', data),
 
   // 预约列表
-  getAppointmentList: (userId, role) => api.get('/appointments', { params: { userId, role } }),
+  getAppointmentList: (userId, role, params) => api.get('/appointments/page', { params: { userId, role, ...params } }),
 
   // 预约详情
   getAppointmentDetail: (id) => api.get(`/appointments/${id}`),

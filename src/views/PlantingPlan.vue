@@ -9,7 +9,7 @@
 
       <!-- 添加计划按钮 -->
       <div class="action-bar">
-        <n-button type="primary" @click="showAddModal = true">
+        <n-button type="primary" @click="handleAddPlan">
           <template #icon>
             <n-icon><component :is="AddIcon" /></n-icon>
           </template>
@@ -59,9 +59,6 @@
             
             <template #action>
               <n-space>
-                <n-button size="small" @click="viewPlanDetail(plan)">
-                  查看详情
-                </n-button>
                 <n-button size="small" type="primary" @click="editPlan(plan)">
                   编辑
                 </n-button>
@@ -80,7 +77,7 @@
       <!-- 空状态 -->
       <n-empty v-if="plantingPlans.length === 0" description="暂无种植计划">
         <template #extra>
-          <n-button size="small" @click="showAddModal = true">
+          <n-button size="small" @click="handleAddPlan">
             创建第一个计划
           </n-button>
         </template>
@@ -88,7 +85,7 @@
     </n-space>
 
     <!-- 添加/编辑计划对话框 -->
-    <n-modal v-model:show="showAddModal" preset="dialog" title="种植计划">
+    <n-modal v-model:show="showAddModal" preset="dialog" title="种植计划" @close="handleModalClose">
       <template #header>
         <div>{{ editingPlan ? '编辑' : '添加' }}种植计划</div>
       </template>
@@ -99,18 +96,20 @@
         </n-form-item>
         
         <n-form-item label="种植日期" path="plantingDate">
-          <n-date-picker 
+          <n-date-picker
             v-model:value="planForm.plantingDate"
             type="date"
             placeholder="请选择种植日期"
+            @update:value="handlePlantingDateChange"
           />
         </n-form-item>
-        
+
         <n-form-item label="预计收获日期" path="expectedHarvest">
-          <n-date-picker 
+          <n-date-picker
             v-model:value="planForm.expectedHarvest"
             type="date"
             placeholder="请选择预计收获日期"
+            @update:value="handleExpectedHarvestChange"
           />
         </n-form-item>
         
@@ -149,42 +148,19 @@ import {
   TimeOutline as TimeIcon,
   LeafOutline as LeafIcon
 } from '@vicons/ionicons5'
+import { plantingApi } from '@/api/planting'
+import { useUserStore } from '@/stores/user'
 
 const message = useMessage()
+const userStore = useUserStore()
 
-const plantingPlans = ref([
-  {
-    id: 1,
-    cropName: '水稻',
-    plantingDate: '2024-03-15',
-    expectedHarvest: '2024-07-20',
-    area: '10亩',
-    status: 1,
-    notes: '选用优质品种，注意病虫害防治'
-  },
-  {
-    id: 2,
-    cropName: '玉米',
-    plantingDate: '2024-04-01',
-    expectedHarvest: '2024-08-15',
-    area: '8亩',
-    status: 1,
-    notes: '春播玉米，注意施肥时机'
-  },
-  {
-    id: 3,
-    cropName: '小麦',
-    plantingDate: '2023-10-15',
-    expectedHarvest: '2024-06-10',
-    area: '15亩',
-    status: 0,
-    notes: '冬小麦，已完成收获'
-  }
-])
+const plantingPlans = ref([])
+const loading = ref(false)
 
 const showAddModal = ref(false)
 const editingPlan = ref(null)
 const submitting = ref(false)
+const planFormRef = ref(null)
 
 const planForm = ref({
   cropName: '',
@@ -196,9 +172,43 @@ const planForm = ref({
 
 const planRules = {
   cropName: { required: true, message: '请输入作物名称', trigger: 'blur' },
-  plantingDate: { required: true, message: '请选择种植日期', trigger: 'change' },
+  plantingDate: {
+    required: true,
+    message: '请选择种植日期',
+    trigger: ['change', 'blur'],
+    validator: (rule, value) => {
+      console.log('种植日期校验器被调用，value:', value, 'type:', typeof value)
+      if (!value) {
+        return new Error('请选择种植日期')
+      }
+      return true
+    }
+  },
   area: { required: true, message: '请输入种植面积', trigger: 'blur' }
 }
+
+const loadPlantingPlans = async () => {
+  if (!userStore.user?.id) {
+    message.error('请先登录')
+    return
+  }
+
+  loading.value = true
+  try {
+    const res = await plantingApi.getPlantingPlans({ userId: userStore.user.id })
+    console.log('种植计划数据:', res.data)
+    plantingPlans.value = res.data
+  } catch (error) {
+    console.error('获取种植计划失败:', error)
+    message.error('获取种植计划失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(() => {
+  loadPlantingPlans()
+})
 
 const formatDate = (dateStr) => {
   return new Date(dateStr).toLocaleDateString('zh-CN')
@@ -210,77 +220,114 @@ const getPlanStatusType = (status) => {
 
 const calculateProgress = (plan) => {
   if (plan.status === 0) return 100
-  
+
   const now = new Date()
   const plantingDate = new Date(plan.plantingDate)
   const harvestDate = new Date(plan.expectedHarvest)
-  
+
   if (now < plantingDate) return 0
   if (now > harvestDate) return 100
-  
+
   const totalDays = harvestDate - plantingDate
   const passedDays = now - plantingDate
-  
+
   return Math.round((passedDays / totalDays) * 100)
 }
 
-const viewPlanDetail = (plan) => {
-  message.info(`查看 ${plan.cropName} 的详细信息`)
+const resetForm = () => {
+  editingPlan.value = null
+  planForm.value = {
+    cropName: '',
+    plantingDate: null,
+    expectedHarvest: null,
+    area: '',
+    notes: ''
+  }
+}
+
+const handleAddPlan = () => {
+  resetForm()
+  showAddModal.value = true
+}
+
+const handleModalClose = () => {
+  resetForm()
 }
 
 const editPlan = (plan) => {
   editingPlan.value = plan
   planForm.value = {
     cropName: plan.cropName,
-    plantingDate: new Date(plan.plantingDate).getTime(),
+    plantingDate: plan.plantingDate ? new Date(plan.plantingDate).getTime() : null,
     expectedHarvest: plan.expectedHarvest ? new Date(plan.expectedHarvest).getTime() : null,
     area: plan.area,
-    notes: plan.notes || ''
+    notes: plan.recommendations || ''
   }
   showAddModal.value = true
 }
 
-const deletePlan = (planId) => {
-  const index = plantingPlans.value.findIndex(p => p.id === planId)
-  if (index > -1) {
-    plantingPlans.value.splice(index, 1)
+const handlePlantingDateChange = (value) => {
+  console.log('种植日期变化:', value, 'type:', typeof value)
+  planForm.value.plantingDate = value
+  console.log('表单中的种植日期:', planForm.value.plantingDate)
+}
+
+const handleExpectedHarvestChange = (value) => {
+  console.log('预计收获日期变化:', value, 'type:', typeof value)
+  planForm.value.expectedHarvest = value
+  console.log('表单中的预计收获日期:', planForm.value.expectedHarvest)
+}
+
+const deletePlan = async (planId) => {
+  try {
+    await plantingApi.deletePlantingPlan(planId)
     message.success('删除成功')
+    loadPlantingPlans()
+  } catch (error) {
+    console.error('删除种植计划失败:', error)
+    message.error('删除失败')
   }
 }
 
 const handleSubmitPlan = async () => {
-  submitting.value = true
-  
+  if (!userStore.user?.id) {
+    message.error('请先登录')
+    return
+  }
+
+  // 手动触发表单校验
   try {
-    // 模拟提交
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    
+    await planFormRef.value?.validate()
+  } catch (error) {
+    console.log('表单校验失败:', error)
+    return
+  }
+
+  submitting.value = true
+
+  try {
     const planData = {
-      ...planForm.value,
-      plantingDate: new Date(planForm.value.plantingDate).toISOString().split('T')[0],
-      expectedHarvest: planForm.value.expectedHarvest 
-        ? new Date(planForm.value.expectedHarvest).toISOString().split('T')[0] 
-        : null,
+      user: {
+        id: userStore.user.id
+      },
+      cropName: planForm.value.cropName,
+      plantingDate: planForm.value.plantingDate ? new Date(planForm.value.plantingDate).toISOString() : null,
+      expectedHarvest: planForm.value.expectedHarvest ? new Date(planForm.value.expectedHarvest).toISOString() : null,
+      area: planForm.value.area,
+      reminders: planForm.value.notes,
       status: 1
     }
-    
+
+    console.log('提交种植计划数据:', planData)
+
     if (editingPlan.value) {
-      // 更新计划
-      const index = plantingPlans.value.findIndex(p => p.id === editingPlan.value.id)
-      if (index > -1) {
-        plantingPlans.value[index] = { ...editingPlan.value, ...planData }
-      }
+      await plantingApi.updatePlantingPlan(editingPlan.value.id, planData)
       message.success('更新成功')
     } else {
-      // 添加新计划
-      const newPlan = {
-        id: Date.now(),
-        ...planData
-      }
-      plantingPlans.value.unshift(newPlan)
+      await plantingApi.createPlantingPlan(planData)
       message.success('添加成功')
     }
-    
+
     showAddModal.value = false
     editingPlan.value = null
     planForm.value = {
@@ -290,8 +337,10 @@ const handleSubmitPlan = async () => {
       area: '',
       notes: ''
     }
+    loadPlantingPlans()
   } catch (error) {
-    message.error('操作失败，请重试')
+    console.error('提交种植计划失败:', error)
+    message.error('操作失败：' + (error.message || '请重试'))
   } finally {
     submitting.value = false
   }
