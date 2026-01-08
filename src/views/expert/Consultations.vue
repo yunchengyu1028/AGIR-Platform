@@ -30,7 +30,7 @@
 
 <script setup>
 import { ref, onMounted, h } from 'vue'
-import { useMessage } from 'naive-ui'
+import { useMessage, NButton } from 'naive-ui'
 import { expertApi } from '@/api/expert'
 import { useUserStore } from '@/stores/user'
 
@@ -42,28 +42,27 @@ const loading = ref(false)
 const searchKeyword = ref('')
 
 const columns = ref([
-  { title: '预约ID', key: 'id', width: 100 },
-  { title: '农户姓名', key: 'userName', width: 120 },
-  { title: '服务类型', key: 'serviceType', width: 120, render: (row) => {
+  { title: '预约ID', key: 'id', width: 80 },
+  { title: '农户姓名', key: 'userName', width: 100 },
+  { title: '服务类型', key: 'serviceType', width: 100, render: (row) => {
     const typeMap = { 'CONSULT': '在线咨询', 'EMERGENCY': '现场指导' }
     return typeMap[row.serviceType] || '未知'
   }},
-  { title: '预约时间', key: 'appointmentTime', width: 200, render: (row) => {
+  { title: '预约时间', key: 'appointmentTime', width: 180, render: (row) => {
     return row.appointmentTime ? new Date(row.appointmentTime).toLocaleString('zh-CN') : '-'
   }},
-  { title: '联系电话', key: 'contactPhone', width: 150 },
-  { title: '服务地址', key: 'address', width: 200 },
-  { title: '问题描述', key: 'problemDesc', width: 300, ellipsis: { tooltip: true } },
-  { title: '状态', key: 'status', width: 100, render: (row) => {
+  { title: '联系电话', key: 'contactPhone', width: 130 },
+  { title: '服务地址', key: 'address', width: 180 },
+  { title: '问题描述', key: 'problemDesc', width: 250, ellipsis: { tooltip: true } },
+  { title: '状态', key: 'status', width: 90, render: (row) => {
     const statusMap = { 'PENDING': '待处理', 'CONFIRMED': '已确认', 'COMPLETED': '已完成', 'CANCELLED': '已取消' }
     return statusMap[row.status] || '未知'
   }},
   { title: '操作', key: 'operation', width: 250, render: (row) => {
     return h('div', { class: 'table-actions' }, [
-      h('n-button', { size: 'small', onClick: () => handleViewDetail(row) }, '查看详情'),
-      row.status === 'PENDING' ? h('n-button', { size: 'small', type: 'primary', style: 'margin-left: 8px;', onClick: () => handleConfirm(row) }, '确认') : null,
-      row.status === 'CONFIRMED' ? h('n-button', { size: 'small', type: 'success', style: 'margin-left: 8px;', onClick: () => handleComplete(row) }, '完成') : null,
-      row.status !== 'CANCELLED' ? h('n-button', { size: 'small', type: 'danger', style: 'margin-left: 8px;', onClick: () => handleCancel(row) }, '取消') : null
+      row.status === 'PENDING' ? h(NButton, { size: 'small', type: 'primary', onClick: () => handleConfirm(row) }, '确认') : null,
+      row.status === 'CONFIRMED' ? h(NButton, { size: 'small', type: 'success', style: 'margin-left: 8px;', onClick: () => handleComplete(row) }, '完成') : null,
+      row.status !== 'CANCELLED' ? h(NButton, { size: 'small', type: 'error', style: 'margin-left: 8px;', onClick: () => handleCancel(row) }, '取消') : null
     ])
   }}
 ])

@@ -116,9 +116,9 @@ const menuOptions = computed(() => {
           icon: renderIcon(FileTrayIcon)
         },
         {
-          label: '检测管理',
-          key: '/admin/detections',
-          icon: renderIcon(BugIcon)
+          label: '订单管理',
+          key: '/admin/orders',
+          icon: renderIcon(FileTrayIcon)
         }
       ]
     case 'EXPERT':
@@ -195,7 +195,7 @@ const currentPageTitle = computed(() => {
     '/admin/dashboard': '管理员首页',
     '/admin/users': '用户管理',
     '/admin/products': '商品管理',
-    '/admin/detections': '检测管理',
+    '/admin/orders': '订单管理',
     '/expert/dashboard': '专家首页',
     '/expert/consultations': '咨询管理'
   }

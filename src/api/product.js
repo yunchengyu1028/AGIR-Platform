@@ -28,6 +28,9 @@ export const productApi = {
   // 订单列表
   getOrderList: (userId) => api.get('/orders', { params: { userId } }),
 
+  // 所有订单列表（管理员）
+  getAllOrders: (params) => api.get('/orders/all', { params }),
+
   // 订单详情
   getOrderDetail: (orderNo) => api.get(`/orders/${orderNo}`),
 

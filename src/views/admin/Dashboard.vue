@@ -13,9 +13,9 @@
         <n-button type="primary" @click="$router.push('/admin/products')">进入商品管理</n-button>
       </div>
       <div class="stat-card">
-        <h3>检测管理</h3>
-        <p>管理病虫害检测记录</p>
-        <n-button type="primary" @click="$router.push('/admin/detections')">进入检测管理</n-button>
+        <h3>订单管理</h3>
+        <p>管理平台订单</p>
+        <n-button type="primary" @click="$router.push('/admin/orders')">进入订单管理</n-button>
       </div>
     </div>
   </div>

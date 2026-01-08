@@ -102,10 +102,10 @@ const routes = [
     meta: { title: '商品管理', requiresAuth: true, roles: ['ADMIN'] }
   },
   {
-    path: '/admin/detections',
-    name: 'AdminDetectionManagement',
+    path: '/admin/orders',
+    name: 'AdminOrderManagement',
     component: () => import('@/views/admin/DetectionManagement.vue'),
-    meta: { title: '检测管理', requiresAuth: true, roles: ['ADMIN'] }
+    meta: { title: '订单管理', requiresAuth: true, roles: ['ADMIN'] }
   },
   // 专家路由
   {
